@@ -1,0 +1,74 @@
+{
+  "name": "readio-studio-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "dist-electron/main.js",
+  "build": {
+    "appId": "com.ai-audiobookmaker.app",
+    "productName": "Readio Studio",
+    "directories": {
+      "buildResources": "icons"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "icons",
+        "to": "icons"
+      },
+      {
+        "from": "../licenses",
+        "to": "licenses"
+      },
+      {
+        "from": "../LICENSE",
+        "to": "LICENSE"
+      },
+      {
+        "from": "../THIRD_PARTY_NOTICES.md",
+        "to": "THIRD_PARTY_NOTICES.md"
+      }
+    ],
+    "win": {
+      "icon": "icons/app-icon.ico"
+    },
+    "mac": {
+      "icon": "icons/app-icon.png"
+    },
+    "linux": {
+      "icon": "icons/app-icon.png"
+    }
+  },
+  "scripts": {
+    "dev": "node scripts/dev-server.js",
+    "dev:renderer": "node node_modules/vite/bin/vite.js",
+    "dev:electron": "node node_modules/typescript/lib/tsc.js -p tsconfig.electron.json --watch",
+    "dev:launch": "node scripts/launch-electron.js",
+    "typecheck": "node node_modules/vue-tsc/bin/vue-tsc.js --noEmit -p tsconfig.json && node node_modules/typescript/lib/tsc.js -p tsconfig.electron.json --noEmit",
+    "build": "npm run typecheck && node node_modules/typescript/lib/tsc.js -p tsconfig.electron.json && node node_modules/vite/bin/vite.js build",
+    "dist": "npm run build && electron-builder",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "lucide-vue-next": "^0.542.0",
+    "pinia": "^3.0.3",
+    "vue": "^3.5.18",
+    "vue-router": "^4.5.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.11",
+    "@types/node": "^24.2.1",
+    "@vitejs/plugin-vue": "^5.2.3",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.8.1",
+    "sharp": "^0.35.6",
+    "tailwindcss": "^4.1.11",
+    "typescript": "^5.9.2",
+    "vite": "^6.3.5",
+    "vue-tsc": "^3.2.7"
+  }
+}

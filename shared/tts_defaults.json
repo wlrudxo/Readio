@@ -1,0 +1,17 @@
+{
+  "numSteps": 4,
+  "precisionMode": "bf16",
+  "irodoriWorkerCount": 1,
+  "sameSpeakerPauseMs": 250,
+  "paragraphBreakPauseMs": 450,
+  "speakerChangePauseMs": 500,
+  "seedBase": 424242,
+  "maxRefSeconds": 120,
+  "refNormalizeDb": -16,
+  "cfgGuidanceMode": "independent",
+  "cfgScaleSpeaker": 5,
+  "truncationFactor": null,
+  "rescaleK": null,
+  "rescaleSigma": null,
+  "checkpoint": "Aratako/Irodori-TTS-v5-Small-MF"
+}

@@ -1,0 +1,24 @@
+[
+  {
+    "checkpoint": "Aratako/Irodori-TTS-v5-Small-MF",
+    "label": "Irodori v5 Small · MF4",
+    "flowParameterization": "meanflow",
+    "defaultSteps": 4,
+    "codecRepo": "Aratako/Semantic-DACVAE-Japanese-32dim",
+    "batchSize": 4,
+    "revision": "add78d8687cf8b99808ca79adf2212e1c3ee2aa6",
+    "codecRevision": "47376ee24834d7a05a48ebabfe3cde29b3c5e214",
+    "license": "MIT; model-card ethical restrictions"
+  },
+  {
+    "checkpoint": "Aratako/Irodori-TTS-v5-Small",
+    "label": "Irodori v5 Small · RF40",
+    "flowParameterization": "rf_velocity",
+    "defaultSteps": 40,
+    "codecRepo": "Aratako/Semantic-DACVAE-Japanese-32dim",
+    "batchSize": 4,
+    "revision": "c3d7e80b0a139367c55c366b1b66106fed10ba06",
+    "codecRevision": "47376ee24834d7a05a48ebabfe3cde29b3c5e214",
+    "license": "MIT; model-card ethical restrictions"
+  }
+]

@@ -1,0 +1,67 @@
+name: source checks
+# push는 공개 트리 비밀값 검사만, 전체 빌드·회귀는 PR과 배포 전 수동 실행
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  public-tree:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: python tools/check_public_tree.py
+  backend:
+    if: github.event_name != 'push'
+    runs-on: windows-latest
+    env:
+      AI_AUDIOBOOK_DATA_DIR: ${{ github.workspace }}/.ci/data
+      AI_AUDIOBOOK_TTS_WORK_DIR: ${{ github.workspace }}/.ci/tts
+      PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: python -m pip install -r backend/requirements-lock.txt
+      - run: choco install ffmpeg --no-progress -y
+      - shell: pwsh
+        run: |
+          $env:LOCALAPPDATA = '${{ runner.temp }}/audiobook-runtime'
+          python -B -m pytest -q -p no:cacheprovider --basetemp='${{ runner.temp }}/audiobook-pytest'
+  frontend:
+    if: github.event_name != 'push'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm --prefix frontend ci
+      - run: npm --prefix frontend run build
+      - run: node --experimental-strip-types --test frontend/tests/*.test.mjs frontend/scripts/*.test.mjs
+  android:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python -m pip install -r backend/requirements-lock.txt
+      - run: python mobile/scripts/make_package_fixtures.py --reading-only
+        env:
+          AI_AUDIOBOOK_DATA_DIR: ${{ github.workspace }}/.ci/data
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - run: bash mobile/gradlew -p mobile :app:assembleDebug :app:testDebugUnitTest :app:lintDebug --no-daemon --console plain

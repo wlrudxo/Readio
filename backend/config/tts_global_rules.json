@@ -1,0 +1,117 @@
+{
+  "items": [
+    {
+      "id": "default-scene-break-skip",
+      "mode": "skip",
+      "pattern": "^[＊*◇◆□■○●△▲▽▼…・ー－—─]+$",
+      "replace": "",
+      "pause_ms": 1200,
+      "enabled": true
+    },
+    {
+      "id": "acafed27c5cc49fc920d4d235a3d6e08",
+      "mode": "literal",
+      "pattern": "頰",
+      "replace": "ほお",
+      "pause_ms": null,
+      "enabled": true
+    },
+    {
+      "id": "global-japanese-angle-brackets-space",
+      "mode": "regex",
+      "pattern": "[〈〉〝〟]",
+      "replace": "　",
+      "pause_ms": null,
+      "enabled": true
+    },
+    {
+      "id": "global-shiji-reading",
+      "mode": "literal",
+      "pattern": "私事",
+      "replace": "しじ",
+      "pause_ms": null,
+      "enabled": true
+    },
+    {
+      "id": "global-juuzainin-reading",
+      "mode": "literal",
+      "pattern": "重罪人",
+      "replace": "じゅうざいにん",
+      "pause_ms": null,
+      "enabled": true
+    },
+    {
+      "id": "global-daizainin-reading",
+      "mode": "literal",
+      "pattern": "大罪人",
+      "replace": "だいざいにん",
+      "pause_ms": null,
+      "enabled": true
+    },
+    {
+      "id": "global-tsumibito-reading",
+      "mode": "literal",
+      "pattern": "罪人",
+      "replace": "つみびと",
+      "pause_ms": null,
+      "enabled": true
+    },
+    {
+      "id": "global-kazakami-reading",
+      "mode": "literal",
+      "pattern": "風上",
+      "replace": "かざかみ",
+      "pause_ms": null,
+      "enabled": true
+    },
+    {
+      "id": "global-kazashimo-reading",
+      "mode": "literal",
+      "pattern": "風下",
+      "replace": "かざしも",
+      "pause_ms": null,
+      "enabled": true
+    },
+    {
+      "id": "global-double-horizontal-bar-pause",
+      "mode": "literal",
+      "pattern": "──",
+      "replace": "、",
+      "pause_ms": null,
+      "enabled": true
+    },
+    {
+      "id": "global-marui-kanji-reading",
+      "mode": "literal",
+      "pattern": "円い",
+      "replace": "まるい",
+      "pause_ms": null,
+      "enabled": true
+    },
+    {
+      "id": "global-tsunagu-kyujitai-reading",
+      "mode": "literal",
+      "pattern": "繫",
+      "replace": "繋",
+      "pause_ms": null,
+      "enabled": true
+    },
+    {
+      "id": "global-tsukamu-kanji-variant-reading",
+      "mode": "literal",
+      "pattern": "摑",
+      "replace": "掴",
+      "pause_ms": null,
+      "enabled": true
+    },
+    {
+      "id": "global-tawagoto-reading",
+      "mode": "literal",
+      "pattern": "戯言",
+      "replace": "たわごと",
+      "pause_ms": null,
+      "enabled": true
+    }
+  ],
+  "scene_break_pause_ms": 1200
+}

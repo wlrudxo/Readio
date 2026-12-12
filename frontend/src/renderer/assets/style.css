@@ -1,0 +1,217 @@
+@reference "./tailwind.css";
+
+:root {
+  --sb-track-color: var(--color-muted);
+  --sb-thumb-color: var(--color-faint-foreground);
+  --sb-size: 8px;
+  --seg-labeled: color-mix(in srgb, var(--color-info) 18%, transparent);
+  --seg-audio: color-mix(in srgb, var(--color-success) 22%, transparent);
+  --seg-stale: color-mix(in srgb, var(--color-destructive) 22%, transparent);
+  --seg-needs-regen: color-mix(in srgb, var(--color-destructive) 15%, transparent);
+  --seg-missing-audio: color-mix(in srgb, var(--color-destructive) 26%, transparent);
+  --seg-hover: color-mix(in srgb, var(--color-info) 14%, transparent);
+  --seg-selected: color-mix(in srgb, var(--color-highlight) 45%, transparent);
+  --seg-playing: color-mix(in srgb, var(--color-info) 18%, transparent);
+  --seg-search-hit: color-mix(in srgb, var(--color-search) 20%, transparent);
+  --seg-search-current: color-mix(in srgb, var(--color-search) 34%, transparent);
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  background: var(--color-shell);
+}
+
+::-webkit-scrollbar {
+  width: var(--sb-size);
+}
+
+::-webkit-scrollbar-track {
+  background: var(--sb-track-color);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--sb-thumb-color);
+  border-radius: 4px;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  body {
+    scrollbar-color: var(--sb-thumb-color) var(--sb-track-color);
+  }
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-primary) 30%, transparent);
+}
+
+/* Frameless window: drag regions opt in and only the controls inside them opt out.
+   Chromium does not clip app regions to scroll containers, so a global no-drag on every
+   link and button blocked window dragging wherever scrolled content passed under the title bar. */
+.app-drag-region {
+  -webkit-app-region: drag;
+}
+
+.app-drag-region :is(a, button, input, textarea, select) {
+  -webkit-app-region: no-drag;
+}
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.3s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+kbd {
+  @apply pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100;
+}
+
+.viewer-merged-body img,
+.viewer-merged-body svg,
+.viewer-merged-body video,
+.viewer-merged-body canvas {
+  max-width: 100%;
+  height: auto;
+}
+
+.viewer-merged-body a {
+  color: inherit;
+}
+
+/* The reader owns the document box; publisher ornaments remain intact. */
+.viewer-merged-body epub-html,
+.viewer-merged-body epub-body {
+  display: block;
+  margin: 0 !important;
+  padding: 0 !important;
+  width: auto !important;
+  height: auto !important;
+}
+
+.viewer-merged-body epub-html,
+.viewer-merged-body epub-html * {
+  writing-mode: horizontal-tb !important;
+}
+
+.viewer-merged-body p,
+.viewer-merged-body li,
+.viewer-merged-body blockquote,
+.viewer-merged-body div,
+.viewer-merged-body dd,
+.viewer-merged-body dt {
+  margin-bottom: var(--viewer-paragraph-spacing);
+  line-height: var(--viewer-body-line-height);
+}
+
+/* The body root carries the reader settings; descendants inherit them instead of book CSS. */
+.viewer-ignore-book-css .viewer-merged-body {
+  font-family: var(--viewer-body-font-family) !important;
+  font-size: var(--viewer-body-font-size) !important;
+  line-height: var(--viewer-body-line-height) !important;
+  color: var(--viewer-panel-text) !important;
+  background: transparent !important;
+}
+
+.viewer-ignore-book-css .viewer-merged-body *:not(img):not(svg):not(video):not(audio):not(canvas):not(iframe):not(rt) {
+  font-family: var(--viewer-body-font-family) !important;
+  font-size: inherit !important;
+  line-height: inherit !important;
+  color: inherit !important;
+  background: transparent !important;
+}
+
+.viewer-ignore-book-css .viewer-merged-body rt {
+  font-family: var(--viewer-body-font-family) !important;
+  font-size: 0.5em !important;
+  color: inherit !important;
+}
+
+.viewer-justify .viewer-merged-body p,
+.viewer-justify .viewer-merged-body li,
+.viewer-justify .viewer-merged-body blockquote {
+  text-align: justify;
+}
+
+.viewer-merged-body .reader-segment-fragment {
+  position: relative;
+  transition: background-color 120ms ease;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.viewer-merged-body .reader-segment-anchor {
+  display: inline-block;
+  width: 0;
+  height: 1em;
+  overflow: hidden;
+  vertical-align: baseline;
+  pointer-events: none;
+}
+
+.viewer-merged-body .reader-segment-fragment.reader-segment-labeled {
+  background-color: var(--seg-labeled) !important;
+}
+
+.viewer-merged-body .reader-segment-fragment.reader-segment-audio {
+  background-color: var(--seg-audio) !important;
+}
+
+.viewer-merged-body .reader-segment-fragment.reader-segment-stale {
+  background-color: var(--seg-stale) !important;
+}
+
+.viewer-merged-body .reader-segment-fragment.reader-segment-needs-regen {
+  background-color: var(--seg-needs-regen) !important;
+}
+
+.viewer-merged-body .reader-segment-fragment.reader-segment-missing-audio {
+  background-color: var(--seg-missing-audio) !important;
+}
+
+.viewer-merged-body .reader-segment-fragment.reader-segment-interactive {
+  cursor: pointer;
+}
+
+.viewer-merged-body .reader-segment-fragment.reader-segment-interactive.reader-segment-hovered:not(
+  .reader-segment-labeled,
+  .reader-segment-audio,
+  .reader-segment-stale,
+  .reader-segment-needs-regen,
+  .reader-segment-missing-audio,
+  .reader-segment-selected,
+  .reader-segment-playing,
+  .reader-segment-search-hit,
+  .reader-segment-search-current
+) {
+  background-color: var(--seg-hover);
+}
+
+.viewer-merged-body .reader-segment-fragment.reader-segment-selected {
+  background-color: var(--seg-selected) !important;
+}
+
+.viewer-merged-body .reader-segment-fragment.reader-segment-playing {
+  background-color: var(--seg-playing) !important;
+}
+
+.viewer-merged-body .reader-segment-fragment.reader-segment-search-hit {
+  background-color: var(--seg-search-hit) !important;
+}
+
+.viewer-merged-body .reader-segment-fragment.reader-segment-search-current {
+  background-color: var(--seg-search-current) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-search) 40%, transparent);
+}
+
+.viewer-merged-body .reader-segment-fragment.reader-segment-selected.reader-segment-playing {
+  background-color: var(--seg-selected) !important;
+}

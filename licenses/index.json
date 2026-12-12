@@ -1,0 +1,422 @@
+[
+  {
+    "package": "annotated-doc",
+    "version": "0.0.5",
+    "ecosystem": "python",
+    "license_file": "python/annotated-doc-0.0.5.txt"
+  },
+  {
+    "package": "annotated-types",
+    "version": "0.8.0",
+    "ecosystem": "python",
+    "license_file": "python/annotated-types-0.8.0.txt"
+  },
+  {
+    "package": "anyio",
+    "version": "4.14.2",
+    "ecosystem": "python",
+    "license_file": "python/anyio-4.14.2.txt"
+  },
+  {
+    "package": "click",
+    "version": "8.4.2",
+    "ecosystem": "python",
+    "license_file": "python/click-8.4.2.txt"
+  },
+  {
+    "package": "colorama",
+    "version": "0.4.6",
+    "ecosystem": "python",
+    "license_file": "python/colorama-0.4.6.txt"
+  },
+  {
+    "package": "fastapi",
+    "version": "0.141.1",
+    "ecosystem": "python",
+    "license_file": "python/fastapi-0.141.1.txt"
+  },
+  {
+    "package": "fugashi",
+    "version": "1.5.2",
+    "ecosystem": "python",
+    "license_file": "python/fugashi-1.5.2.txt"
+  },
+  {
+    "package": "h11",
+    "version": "0.16.0",
+    "ecosystem": "python",
+    "license_file": "python/h11-0.16.0.txt"
+  },
+  {
+    "package": "httptools",
+    "version": "0.8.0",
+    "ecosystem": "python",
+    "license_file": "python/httptools-0.8.0.txt"
+  },
+  {
+    "package": "idna",
+    "version": "3.19",
+    "ecosystem": "python",
+    "license_file": "python/idna-3.19.txt"
+  },
+  {
+    "package": "iniconfig",
+    "version": "2.3.0",
+    "ecosystem": "python",
+    "license_file": "python/iniconfig-2.3.0.txt"
+  },
+  {
+    "package": "packaging",
+    "version": "26.3",
+    "ecosystem": "python",
+    "license_file": "python/packaging-26.3.txt"
+  },
+  {
+    "package": "pillow",
+    "version": "12.3.0",
+    "ecosystem": "python",
+    "license_file": "python/pillow-12.3.0.txt"
+  },
+  {
+    "package": "pluggy",
+    "version": "1.6.0",
+    "ecosystem": "python",
+    "license_file": "python/pluggy-1.6.0.txt"
+  },
+  {
+    "package": "pydantic",
+    "version": "2.13.4",
+    "ecosystem": "python",
+    "license_file": "python/pydantic-2.13.4.txt"
+  },
+  {
+    "package": "pydantic_core",
+    "version": "2.46.4",
+    "ecosystem": "python",
+    "license_file": "python/pydantic_core-2.46.4.txt"
+  },
+  {
+    "package": "Pygments",
+    "version": "2.21.0",
+    "ecosystem": "python",
+    "license_file": "python/Pygments-2.21.0.txt"
+  },
+  {
+    "package": "pytest",
+    "version": "9.1.1",
+    "ecosystem": "python",
+    "license_file": "python/pytest-9.1.1.txt"
+  },
+  {
+    "package": "python-dotenv",
+    "version": "1.2.3",
+    "ecosystem": "python",
+    "license_file": "python/python-dotenv-1.2.3.txt"
+  },
+  {
+    "package": "PyYAML",
+    "version": "6.0.3",
+    "ecosystem": "python",
+    "license_file": "python/PyYAML-6.0.3.txt"
+  },
+  {
+    "package": "starlette",
+    "version": "1.6.0",
+    "ecosystem": "python",
+    "license_file": "python/starlette-1.6.0.txt"
+  },
+  {
+    "package": "tinycss2",
+    "version": "1.5.1",
+    "ecosystem": "python",
+    "license_file": "python/tinycss2-1.5.1.txt"
+  },
+  {
+    "package": "typing-inspection",
+    "version": "0.4.4",
+    "ecosystem": "python",
+    "license_file": "python/typing-inspection-0.4.4.txt"
+  },
+  {
+    "package": "typing_extensions",
+    "version": "4.16.0",
+    "ecosystem": "python",
+    "license_file": "python/typing_extensions-4.16.0.txt"
+  },
+  {
+    "package": "unidic-lite",
+    "version": "1.0.8",
+    "ecosystem": "python",
+    "license_file": "python/unidic-lite-1.0.8.txt"
+  },
+  {
+    "package": "uvicorn",
+    "version": "0.52.3",
+    "ecosystem": "python",
+    "license_file": "python/uvicorn-0.52.3.txt"
+  },
+  {
+    "package": "watchfiles",
+    "version": "1.2.0",
+    "ecosystem": "python",
+    "license_file": "python/watchfiles-1.2.0.txt"
+  },
+  {
+    "package": "webencodings",
+    "version": "0.6.1",
+    "ecosystem": "python",
+    "license_file": "python/webencodings-0.6.1.txt"
+  },
+  {
+    "package": "websockets",
+    "version": "17.0.1",
+    "ecosystem": "python",
+    "license_file": "python/websockets-17.0.1.txt"
+  },
+  {
+    "package": "@babel/helper-string-parser",
+    "version": "7.29.7",
+    "ecosystem": "npm",
+    "license_file": "npm/_babel_helper-string-parser-7.29.7.txt"
+  },
+  {
+    "package": "@babel/helper-validator-identifier",
+    "version": "7.29.7",
+    "ecosystem": "npm",
+    "license_file": "npm/_babel_helper-validator-identifier-7.29.7.txt"
+  },
+  {
+    "package": "@babel/parser",
+    "version": "7.29.9",
+    "ecosystem": "npm",
+    "license_file": "npm/_babel_parser-7.29.9.txt"
+  },
+  {
+    "package": "@babel/types",
+    "version": "7.29.8",
+    "ecosystem": "npm",
+    "license_file": "npm/_babel_types-7.29.8.txt"
+  },
+  {
+    "package": "@jridgewell/sourcemap-codec",
+    "version": "1.5.5",
+    "ecosystem": "npm",
+    "license_file": "npm/_jridgewell_sourcemap-codec-1.5.5.txt"
+  },
+  {
+    "package": "@vue/compiler-core",
+    "version": "3.5.44",
+    "ecosystem": "npm",
+    "license_file": "npm/_vue_compiler-core-3.5.44.txt"
+  },
+  {
+    "package": "@vue/compiler-dom",
+    "version": "3.5.44",
+    "ecosystem": "npm",
+    "license_file": "npm/_vue_compiler-dom-3.5.44.txt"
+  },
+  {
+    "package": "@vue/compiler-sfc",
+    "version": "3.5.44",
+    "ecosystem": "npm",
+    "license_file": "npm/_vue_compiler-sfc-3.5.44.txt"
+  },
+  {
+    "package": "@vue/compiler-ssr",
+    "version": "3.5.44",
+    "ecosystem": "npm",
+    "license_file": "npm/_vue_compiler-ssr-3.5.44.txt"
+  },
+  {
+    "package": "@vue/devtools-api",
+    "version": "7.7.9",
+    "ecosystem": "npm",
+    "license_file": "npm/_vue_devtools-api-7.7.9.txt"
+  },
+  {
+    "package": "@vue/devtools-kit",
+    "version": "7.7.9",
+    "ecosystem": "npm",
+    "license_file": "npm/_vue_devtools-kit-7.7.9.txt"
+  },
+  {
+    "package": "@vue/devtools-shared",
+    "version": "7.7.9",
+    "ecosystem": "npm",
+    "license_file": "npm/_vue_devtools-shared-7.7.9.txt"
+  },
+  {
+    "package": "@vue/reactivity",
+    "version": "3.5.44",
+    "ecosystem": "npm",
+    "license_file": "npm/_vue_reactivity-3.5.44.txt"
+  },
+  {
+    "package": "@vue/runtime-core",
+    "version": "3.5.44",
+    "ecosystem": "npm",
+    "license_file": "npm/_vue_runtime-core-3.5.44.txt"
+  },
+  {
+    "package": "@vue/runtime-dom",
+    "version": "3.5.44",
+    "ecosystem": "npm",
+    "license_file": "npm/_vue_runtime-dom-3.5.44.txt"
+  },
+  {
+    "package": "@vue/server-renderer",
+    "version": "3.5.44",
+    "ecosystem": "npm",
+    "license_file": "npm/_vue_server-renderer-3.5.44.txt"
+  },
+  {
+    "package": "@vue/shared",
+    "version": "3.5.44",
+    "ecosystem": "npm",
+    "license_file": "npm/_vue_shared-3.5.44.txt"
+  },
+  {
+    "package": "birpc",
+    "version": "2.9.0",
+    "ecosystem": "npm",
+    "license_file": "npm/birpc-2.9.0.txt"
+  },
+  {
+    "package": "copy-anything",
+    "version": "4.0.5",
+    "ecosystem": "npm",
+    "license_file": "npm/copy-anything-4.0.5.txt"
+  },
+  {
+    "package": "csstype",
+    "version": "3.2.3",
+    "ecosystem": "npm",
+    "license_file": "npm/csstype-3.2.3.txt"
+  },
+  {
+    "package": "entities",
+    "version": "7.0.1",
+    "ecosystem": "npm",
+    "license_file": "npm/entities-7.0.1.txt"
+  },
+  {
+    "package": "estree-walker",
+    "version": "2.0.2",
+    "ecosystem": "npm",
+    "license_file": "npm/estree-walker-2.0.2.txt"
+  },
+  {
+    "package": "hookable",
+    "version": "5.5.3",
+    "ecosystem": "npm",
+    "license_file": "npm/hookable-5.5.3.txt"
+  },
+  {
+    "package": "is-what",
+    "version": "5.5.0",
+    "ecosystem": "npm",
+    "license_file": "npm/is-what-5.5.0.txt"
+  },
+  {
+    "package": "lucide-vue-next",
+    "version": "0.542.0",
+    "ecosystem": "npm",
+    "license_file": "npm/lucide-vue-next-0.542.0.txt"
+  },
+  {
+    "package": "magic-string",
+    "version": "0.30.21",
+    "ecosystem": "npm",
+    "license_file": "npm/magic-string-0.30.21.txt"
+  },
+  {
+    "package": "mitt",
+    "version": "3.0.1",
+    "ecosystem": "npm",
+    "license_file": "npm/mitt-3.0.1.txt"
+  },
+  {
+    "package": "nanoid",
+    "version": "3.3.20",
+    "ecosystem": "npm",
+    "license_file": "npm/nanoid-3.3.20.txt"
+  },
+  {
+    "package": "perfect-debounce",
+    "version": "1.0.0",
+    "ecosystem": "npm",
+    "license_file": "npm/perfect-debounce-1.0.0.txt"
+  },
+  {
+    "package": "picocolors",
+    "version": "1.1.1",
+    "ecosystem": "npm",
+    "license_file": "npm/picocolors-1.1.1.txt"
+  },
+  {
+    "package": "pinia",
+    "version": "3.0.4",
+    "ecosystem": "npm",
+    "license_file": "npm/pinia-3.0.4.txt"
+  },
+  {
+    "package": "postcss",
+    "version": "8.5.31",
+    "ecosystem": "npm",
+    "license_file": "npm/postcss-8.5.31.txt"
+  },
+  {
+    "package": "rfdc",
+    "version": "1.4.1",
+    "ecosystem": "npm",
+    "license_file": "npm/rfdc-1.4.1.txt"
+  },
+  {
+    "package": "source-map-js",
+    "version": "1.2.2",
+    "ecosystem": "npm",
+    "license_file": "npm/source-map-js-1.2.2.txt"
+  },
+  {
+    "package": "speakingurl",
+    "version": "14.0.1",
+    "ecosystem": "npm",
+    "license_file": "npm/speakingurl-14.0.1.txt"
+  },
+  {
+    "package": "superjson",
+    "version": "2.2.6",
+    "ecosystem": "npm",
+    "license_file": "npm/superjson-2.2.6.txt"
+  },
+  {
+    "package": "typescript",
+    "version": "5.9.3",
+    "ecosystem": "npm",
+    "license_file": "npm/typescript-5.9.3.txt"
+  },
+  {
+    "package": "vue",
+    "version": "3.5.44",
+    "ecosystem": "npm",
+    "license_file": "npm/vue-3.5.44.txt"
+  },
+  {
+    "package": "vue-router",
+    "version": "4.6.4",
+    "ecosystem": "npm",
+    "license_file": "npm/vue-router-4.6.4.txt"
+  },
+  {
+    "package": "@vue/devtools-api",
+    "version": "6.6.4",
+    "ecosystem": "npm",
+    "license_file": "npm/_vue_devtools-api-6.6.4.txt"
+  },
+  {
+    "package": "electron",
+    "version": "45.6.1",
+    "ecosystem": "bundled",
+    "license_file": "bundled/electron-45.6.1.txt"
+  }
+]

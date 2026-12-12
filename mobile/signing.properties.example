@@ -1,0 +1,7 @@
+# Copy to signing.properties (ignored). Use an existing, separately backed-up key.
+storeFile=C:/private-signing/release.jks
+storePassword=REPLACE_LOCALLY
+keyAlias=REPLACE_LOCALLY
+keyPassword=REPLACE_LOCALLY
+# Personal builds only: enable Google Drive sync and the cloud shelf.
+# readio.drive=true

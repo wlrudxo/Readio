@@ -1,0 +1,13 @@
+// Run with -I tools/android-notices.gradle -PnoticeOutput=<outside-repo.json>
+gradle.projectsEvaluated {
+    def app = gradle.rootProject.project(':app')
+    app.tasks.register('exportNoticeArtifacts') {
+        doLast {
+            def records = app.configurations.releaseRuntimeClasspath.resolvedConfiguration.resolvedArtifacts.collect {
+                [group: it.moduleVersion.id.group, name: it.moduleVersion.id.name,
+                 version: it.moduleVersion.id.version, file: it.file.absolutePath]
+            }.sort { it.group + ':' + it.name }
+            new File(app.property('noticeOutput').toString()).text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(records))
+        }
+    }
+}

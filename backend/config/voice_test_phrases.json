@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "items": [
+    {
+      "id": "ordinary-morning",
+      "text": "その日の朝は、いつもと何ひとつ変わらないように見えた。",
+      "note": "평범한 서술",
+      "enabled": false
+    },
+    {
+      "id": "quiet-classroom",
+      "text": "放課後の教室には、窓から差し込む夕日と、静かな時計の音だけが残っていた。",
+      "note": "잔잔한 서술",
+      "enabled": false
+    },
+    {
+      "id": "sudden-noise",
+      "text": "扉の向こうで小さな物音がした瞬間、部屋にいた全員が息を止めた。",
+      "note": "긴장된 장면",
+      "enabled": true
+    },
+    {
+      "id": "suspicious-question",
+      "text": "「ねえ、さっきから何を隠してるの？」",
+      "note": "추궁하는 말",
+      "enabled": true
+    },
+    {
+      "id": "angry-command",
+      "text": "「話を聞けっての！　何度言えば分かるんだよ！」",
+      "note": "화내는 장면",
+      "enabled": true
+    },
+    {
+      "id": "crowd-surprise",
+      "text": "「うわあ、すっごい人……これ、本当に全部並ぶの？」",
+      "note": "놀라는 말",
+      "enabled": false
+    },
+    {
+      "id": "joyful-success",
+      "text": "「やった、本当にできた！　ふふっ、すごく嬉しい！」",
+      "note": "기뻐하며 웃음",
+      "enabled": true
+    },
+    {
+      "id": "gentle-comfort",
+      "text": "「もう大丈夫。焦らなくていいから、ゆっくり話して」",
+      "note": "다정한 위로",
+      "enabled": true
+    },
+    {
+      "id": "tearful-plea",
+      "text": "「お願い……今だけは、一人にしないで」",
+      "note": "우는 부탁",
+      "enabled": false
+    },
+    {
+      "id": "shock-and-grief",
+      "text": "「そんなの、嘘だよね……？　だって、昨日まであんなに元気だったのに」",
+      "note": "충격과 슬픔",
+      "enabled": true
+    },
+    {
+      "id": "tense-whisper",
+      "text": "「静かに……誰かが、こっちへ来る」",
+      "note": "긴장된 속삭임",
+      "enabled": true
+    },
+    {
+      "id": "embarrassed-confession",
+      "text": "「えっと、その……嫌ってわけじゃないけど、ちょっと恥ずかしいというか……」",
+      "note": "부끄러운 말",
+      "enabled": false
+    },
+    {
+      "id": "formal-request",
+      "text": "「誠に恐れ入りますが、今一度ご説明いただけますでしょうか。」",
+      "note": "초격식 공경어",
+      "enabled": true
+    },
+    {
+      "id": "mscsz9fys12gb",
+      "text": "「ほっほっほ、そう慌てるでない。昔から、急いては事を仕損じると言うじゃろう。」",
+      "note": "늙은이 말투",
+      "enabled": false
+    },
+    {
+      "id": "msctu1yxsgtto",
+      "text": "「ひゃっ、くすぐったい！」",
+      "note": "간지럽힘",
+      "enabled": false
+    },
+    {
+      "id": "long-breathing-narration",
+      "text": "雨が上がるころには、濡れていた石畳も淡い夕焼けに照らされ、町には少しずつ人の声が戻り始めていた。",
+      "note": "긴 문장 호흡",
+      "enabled": true
+    },
+    {
+      "id": "quiet-realization",
+      "text": "「そうか。最初から答えは目の前にあったのに、私が気づこうとしなかっただけなんだ」",
+      "note": "깨달음의 독백",
+      "enabled": false
+    },
+    {
+      "id": "restrained-anger",
+      "text": "「……いい加減にして。次に同じことをしたら、もう許さないから」",
+      "note": "억누른 분노",
+      "enabled": false
+    },
+    {
+      "id": "panicked-denial",
+      "text": "「ち、違う、私じゃない！　触ってもいないのに、勝手に動いたんだって！」",
+      "note": "당황한 빠른 말",
+      "enabled": false
+    },
+    {
+      "id": "dry-sarcasm",
+      "text": "「へえ、それで隠し通せると思ったんだ。ずいぶん自信があるんだね」",
+      "note": "빈정거리는 말",
+      "enabled": true
+    },
+    {
+      "id": "sleepy-mumble",
+      "text": "「んん……あと五分だけ。ちゃんと起きるから、たぶん……」",
+      "note": "졸린 중얼거림",
+      "enabled": false
+    },
+    {
+      "id": "rough-command",
+      "text": "「ごちゃごちゃ考えるのは後だ。今は黙って俺について来い」",
+      "note": "거친 남성 말투",
+      "enabled": false
+    },
+    {
+      "id": "elegant-lady",
+      "text": "「まあ、そのようなお話を真に受けていらしたの？　お可愛らしいこと」",
+      "note": "우아한 아가씨 말투",
+      "enabled": false
+    },
+    {
+      "id": "exhausted-relief",
+      "text": "「終わった……もう、立っていられない。少しだけ、ここで休ませて」",
+      "note": "탈진한 안도",
+      "enabled": false
+    },
+    {
+      "id": "urgent-report",
+      "text": "「右の階段は塞がってる、裏口も駄目。だったら、残ってるのは正面だけだ！」",
+      "note": "긴박한 상황 보고",
+      "enabled": false
+    }
+  ]
+}
