@@ -16,21 +16,21 @@ New-Item -ItemType Directory -Force $env:TEMP | Out-Null
 backend/.venv/Scripts/python.exe samples/too-many-detectives/build_epub.py
 $rf, $codec = & "$iro/.venv/Scripts/python.exe" -c "from backend.scripts.model_downloads import resolve_model_files; print(*resolve_model_files('Aratako/Irodori-TTS-v5-Small'), sep=chr(10))"
 $common = @('--checkpoint', $rf, '--codec-repo', $codec, '--num-steps', '40', '--text', '探偵がひとりなら、事件は解決する。探偵がふたりなら、事件は議論になる。')
-& "$iro/.venv/Scripts/python.exe" "$iro/infer.py" @common --seed 321 --voice-caption '若い成人女性の、透明感のある落ち着いた中音の声' --style-caption '物語の冒頭を、明瞭に、少しユーモラスに朗読する' --output-wav "$demo/narrator.wav"
-& "$iro/.venv/Scripts/python.exe" "$iro/infer.py" @common --seed 432 --voice-caption '青年男性の低めで落ち着いた、はっきりした声' --output-wav "$demo/kengo.wav"
-& "$iro/.venv/Scripts/python.exe" "$iro/infer.py" @common --seed 432 --voice-caption '明るく、少し高めで張りのある若い成人女性の声' --output-wav "$demo/hibiki.wav"
+& "$iro/.venv/Scripts/python.exe" "$iro/infer.py" @common --seed 517 --voice-caption '大人の女性の中低音の声。温かい響きで、なめらかに澄んでいる。' --style-caption '物語を穏やかに朗読する。自然な間を取り、言葉をはっきりと読む。' --output-wav "$demo/narrator.wav"
+& "$iro/.venv/Scripts/python.exe" "$iro/infer.py" @common --seed 208 --voice-caption '落ち着いた低めの声の男性。張りがあり、なめらかな声質。' --style-caption '少し得意げに、淡々と話す。落ち着いたテンポで歯切れよく。' --output-wav "$demo/kengo.wav"
+& "$iro/.venv/Scripts/python.exe" "$iro/infer.py" @common --seed 208 --voice-caption '若い女性の中音の声。張りのある、なめらかで明るい声質。' --style-caption '友達に話しかけるように、表情豊かに話す。明るく自然な抑揚をつける。' --output-wav "$demo/hibiki.wav"
 ```
 
 ## Record the scene
 
 Import the EPUB and the three WAVs into the isolated Studio library. In chapter 1, start at 「ケンゴは、辞書を閉じないまま言った。」 Assign the narrator to segments 166 and 171, Kengo to 167 and 169, and Hibiki to 168 and 170. Generate 166–171 with RF40, BF16, one worker and seed base 1234. The demo library uses silence outside this scene. The public EPUB builder substitutes placeholders for the artwork.
 
-Enable **재생 문장 따라가기** and set the text size to 122%. Record the library, open the book and play from 166. We captured Electron offscreen paint events at 1280 × 800 and sampled the latest frame every 40 ms. Save the frames as a 25 fps silent video. For each segment, subtract the player's local audio time from the elapsed capture time and adjust for any cuts. The offsets below are milliseconds for this take. Use the six generated WAVs in order.
+Enable **문장 선택** and **재생 문장 따라가기**. Set the text size to 122%. Record the library, open the book and play from 166. We captured Electron offscreen paint events at 1280 × 800 and sampled the latest frame every 40 ms. We cut 1.52 seconds while opening the book and held the last highlighted sentence through the end of the clip. Save the frames as a 25 fps silent video. For each segment, subtract the player's local audio time from the elapsed capture time and adjust for any cuts. The offsets below are milliseconds for this take. Use the six generated WAVs in order.
 
 ```powershell
 $inputs = @()
 $mix = ''
-$offsets = 2769,6069,13409,16549,19129,22509
+$offsets = 2772,6352,13412,16232,18812,21832
 for ($i = 1; $i -le 6; $i++) {
     $inputs += @('-i', "$($i + 165).wav")
     $mix += "[${i}:a]adelay=$($offsets[$i-1]):all=1[a$i];"

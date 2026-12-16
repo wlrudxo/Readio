@@ -6,7 +6,7 @@ Windows용 **Readio Studio**로 EPUB을 일본어 오디오북으로 만들고, 
 
 **28초짜리 Studio 데모**에서 소리를 켜면 『名探偵が多すぎる』의 내레이션과 대사를 [세 가지 합성 음성](docs/README_MEDIA.md)으로 들을 수 있다.
 
-https://github.com/user-attachments/assets/861a896b-4fb7-4db3-8dc8-8f3eb41ead0f
+https://github.com/user-attachments/assets/180ada11-6554-4b63-b814-a5e26ed64f8e
 
 ![Studio에서 EPUB을 정리하고 화자를 배정해 합성한 뒤 ABK를 Android로 복사하는 과정과 개인 빌드의 선택적 Drive 동기화](docs/images/pc-phone-flow.svg)
 

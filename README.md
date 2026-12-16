@@ -6,7 +6,7 @@ Turn EPUBs into Japanese audiobooks with **Readio Studio** on Windows, then list
 
 Turn on sound for the **28-second Studio demo** and hear [three synthetic voices](docs/README_MEDIA.md) in *名探偵が多すぎる*.
 
-https://github.com/user-attachments/assets/861a896b-4fb7-4db3-8dc8-8f3eb41ead0f
+https://github.com/user-attachments/assets/180ada11-6554-4b63-b814-a5e26ed64f8e
 
 ![Import an EPUB in Studio, prepare the text and voices, and copy the exported .abk to Android. Private builds can also use Google Drive.](docs/images/pc-phone-flow.svg)
 
