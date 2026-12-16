@@ -4,7 +4,9 @@
 
 Windows용 **Readio Studio**로 EPUB을 일본어 오디오북으로 만들고, PC나 Android용 **Readio**에서 재생 중인 문장을 따라 읽을 수 있다.
 
-![『名探偵が多すぎる』 재생 중 삽화 위에 강조된 문장과 왼쪽 재생 패널](docs/images/studio-player.png)
+**28초짜리 Studio 데모**에서 소리를 켜면 『名探偵が多すぎる』의 내레이션과 대사를 [세 가지 합성 음성](docs/README_MEDIA.md)으로 들을 수 있다.
+
+https://github.com/user-attachments/assets/861a896b-4fb7-4db3-8dc8-8f3eb41ead0f
 
 ![Studio에서 EPUB을 정리하고 화자를 배정해 합성한 뒤 ABK를 Android로 복사하는 과정과 개인 빌드의 선택적 Drive 동기화](docs/images/pc-phone-flow.svg)
 
@@ -13,6 +15,8 @@ Windows용 **Readio Studio**로 EPUB을 일본어 오디오북으로 만들고, 
 - **Android**로 `.abk`를 복사해 열면 인터넷 없이 본문과 루비를 보며 들을 수 있다. 개인 빌드에서는 Google Drive로 서재를 내려받고 읽던 위치를 동기화할 수도 있다.
 
 ## 스크린샷
+
+![『名探偵が多すぎる』 재생 중 삽화 위에 강조된 문장과 왼쪽 재생 패널](docs/images/studio-player.png)
 
 | Studio 서재 | 음성 제작 |
 | --- | --- |
@@ -102,6 +106,6 @@ push 때는 공개 트리를 검사한다. PR과 수동 실행에서는 backend 
 
 DLL 로딩 실패, CUDA 미인식, VRAM 부족 등의 점검은 [Windows 설정](WINDOWS_PC_SETUP.md)을 참고한다.
 
-## 라이선스와 지원
+## 라이선스
 
-무료 비영리 목적으로 개발한다. 앱 코드는 [MIT](LICENSE)이며 다른 사람의 상업 이용도 허용한다. 모델, 폰트, 라이브러리에는 [별도 조건](THIRD_PARTY_NOTICES.md)이 적용된다. 샘플 외 작품, 참조 음성, 모델 가중치, 기존 개인 설정은 제공하지 않는다. 유지보수와 응답 시간을 보장하는 제품 지원은 없다. 개인 프로젝트라 버그 제보는 [GitHub 이슈](https://github.com/wlrudxo/Readio/issues)로만 받고, PR과 기능 요청은 받지 않는다.
+무료 비영리 목적으로 개발한다. 앱 코드는 [MIT](LICENSE)이며 다른 사람의 상업 이용도 허용한다. 모델, 폰트, 라이브러리에는 [별도 조건](THIRD_PARTY_NOTICES.md)이 적용된다. 샘플 외 작품, 참조 음성, 모델 가중치, 기존 개인 설정은 제공하지 않는다.

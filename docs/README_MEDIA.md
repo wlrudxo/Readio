@@ -1,0 +1,40 @@
+# Readio Studio demo
+
+The [story](../samples/too-many-detectives/README.md) is CC0 1.0. All three voices are synthetic. [Irodori v5 Small RF40](https://huggingface.co/Aratako/Irodori-TTS-v5-Small#license--ethical-restrictions) supports [voice captions](https://github.com/Aratako/Irodori-TTS/blob/2cb61fbec0594815809cb59ed01487b1c7157060/README.md#quick-start). The model is MIT-licensed and the model card prohibits impersonation, cloning without consent and deceptive use. We generated the references from text alone, without human recordings or SilentCipher.
+
+## Make the voices
+
+Follow the [Windows setup](../README.md#install-irodori-and-download-models). Set `$iro` to the external Irodori checkout. In PowerShell, start in the repository root with shared FFmpeg on PATH. Use an empty demo folder and a separate Electron profile.
+
+```powershell
+$demo = "$PWD/.test-runs/demo"
+$env:AI_AUDIOBOOK_DATA_DIR = "$demo/data"
+$env:LOCALAPPDATA = "$demo/local"
+$env:AI_AUDIOBOOK_TTS_WORK_DIR = "$demo/tts_jobs"
+$env:TEMP = $env:TMP = "$demo/tmp"
+New-Item -ItemType Directory -Force $env:TEMP | Out-Null
+backend/.venv/Scripts/python.exe samples/too-many-detectives/build_epub.py
+$rf, $codec = & "$iro/.venv/Scripts/python.exe" -c "from backend.scripts.model_downloads import resolve_model_files; print(*resolve_model_files('Aratako/Irodori-TTS-v5-Small'), sep=chr(10))"
+$common = @('--checkpoint', $rf, '--codec-repo', $codec, '--num-steps', '40', '--text', '探偵がひとりなら、事件は解決する。探偵がふたりなら、事件は議論になる。')
+& "$iro/.venv/Scripts/python.exe" "$iro/infer.py" @common --seed 321 --voice-caption '若い成人女性の、透明感のある落ち着いた中音の声' --style-caption '物語の冒頭を、明瞭に、少しユーモラスに朗読する' --output-wav "$demo/narrator.wav"
+& "$iro/.venv/Scripts/python.exe" "$iro/infer.py" @common --seed 432 --voice-caption '青年男性の低めで落ち着いた、はっきりした声' --output-wav "$demo/kengo.wav"
+& "$iro/.venv/Scripts/python.exe" "$iro/infer.py" @common --seed 432 --voice-caption '明るく、少し高めで張りのある若い成人女性の声' --output-wav "$demo/hibiki.wav"
+```
+
+## Record the scene
+
+Import the EPUB and the three WAVs into the isolated Studio library. In chapter 1, start at 「ケンゴは、辞書を閉じないまま言った。」 Assign the narrator to segments 166 and 171, Kengo to 167 and 169, and Hibiki to 168 and 170. Generate 166–171 with RF40, BF16, one worker and seed base 1234. The demo library uses silence outside this scene. The public EPUB builder substitutes placeholders for the artwork.
+
+Enable **재생 문장 따라가기** and set the text size to 122%. Record the library, open the book and play from 166. We captured Electron offscreen paint events at 1280 × 800 and sampled the latest frame every 40 ms. Save the frames as a 25 fps silent video. For each segment, subtract the player's local audio time from the elapsed capture time and adjust for any cuts. The offsets below are milliseconds for this take. Use the six generated WAVs in order.
+
+```powershell
+$inputs = @()
+$mix = ''
+$offsets = 2769,6069,13409,16549,19129,22509
+for ($i = 1; $i -le 6; $i++) {
+    $inputs += @('-i', "$($i + 165).wav")
+    $mix += "[${i}:a]adelay=$($offsets[$i-1]):all=1[a$i];"
+}
+$mix += '[a1][a2][a3][a4][a5][a6]amix=inputs=6:normalize=0,volume=-1.5dB,apad[out]'
+ffmpeg -i silent.mp4 @inputs -filter_complex $mix -map 0:v -map '[out]' -c:v libx264 -crf 16 -preset fast -pix_fmt yuv420p -c:a aac -b:a 144k -shortest -movflags +faststart -map_metadata -1 readio-studio.mp4
+```

@@ -4,7 +4,9 @@
 
 Turn EPUBs into Japanese audiobooks with **Readio Studio** on Windows, then listen on your PC or follow the highlighted text in **Readio** on Android.
 
-![Readio Studio playing a chapter of 名探偵が多すぎる, with the current sentence highlighted above an illustration](docs/images/studio-player.png)
+Turn on sound for the **28-second Studio demo** and hear [three synthetic voices](docs/README_MEDIA.md) in *名探偵が多すぎる*.
+
+https://github.com/user-attachments/assets/861a896b-4fb7-4db3-8dc8-8f3eb41ead0f
 
 ![Import an EPUB in Studio, prepare the text and voices, and copy the exported .abk to Android. Private builds can also use Google Drive.](docs/images/pc-phone-flow.svg)
 
@@ -13,6 +15,8 @@ Turn EPUBs into Japanese audiobooks with **Readio Studio** on Windows, then list
 - **Take a book with you.** Copy the `.abk` file to your phone and open it in Readio. It carries the text, ruby and any included audio. You can read and listen offline. Google Drive library access and position sync are optional in private Android builds.
 
 ## Screenshots
+
+![Readio Studio playing a chapter of 名探偵が多すぎる, with the current sentence highlighted above an illustration](docs/images/studio-player.png)
 
 | Studio library | Voice production |
 | --- | --- |
@@ -116,8 +120,6 @@ Studio is a local, single-user tool for trusted EPUBs and app-generated ABKs. It
 
 For DLL loading errors, missing CUDA devices or insufficient VRAM, see [Windows troubleshooting](WINDOWS_PC_SETUP.md).
 
-## License and support
+## License
 
 Readio is a free, noncommercial personal project. The [MIT license](LICENSE) allows commercial use of the app code. Models, fonts and libraries have [separate terms](THIRD_PARTY_NOTICES.md). Bring your own books, reference recordings and model weights. Personal settings are excluded.
-
-Report bugs in [GitHub Issues](https://github.com/wlrudxo/Readio/issues) only. I don’t accept pull requests or feature requests and can’t guarantee maintenance or response times.
