@@ -93,6 +93,9 @@ AI_AudioBookMaker_Data/
 !mobile/app/src/androidTest/assets/readio-v1.abk
 !mobile/app/src/androidTest/assets/readio-v2.abk
 !frontend/icons/app-icon.png
+!docs/images/studio-library.png
+!docs/images/studio-player.png
+!docs/images/studio-production.png
 !frontend/icons/app-icon.ico
 !mobile/gradle/wrapper/gradle-wrapper.jar
 !samples/too-many-detectives/images/cover.jpg

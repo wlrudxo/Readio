@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="308" viewBox="0 0 1120 308" role="img" aria-labelledby="title desc">
+  <title id="title">From EPUB to Readio on Android</title>
+  <desc id="desc">Readio Studio on Windows prepares text, assigns speakers and synthesizes audio with Irodori. Copy the exported .abk to Android. Private builds can also download books from Google Drive and sync positions both ways.</desc>
+  <rect width="1120" height="308" fill="#fff"/>
+  <g fill="none" stroke="#004483" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Open EPUB -->
+    <path d="M32 72q24-9 48 4 24-13 48-4v72q-24-9-48 4-24-13-48-4ZM80 76v72"/>
+    <path stroke-width="2" d="M43 89q12-4 26 1m-26 12q12-4 26 1m-26 12q12-4 26 1m22-26q14-5 26-1m-26 14q14-5 26-1"/>
+    <path d="M151 110h54m-11-11 11 11-11 11"/>
+    <!-- Studio window and waveform -->
+    <rect x="232" y="33" width="344" height="159" rx="7"/>
+    <path d="M232 62h344M380 192l-4 20m52-20 4 20m-78 0h100"/>
+    <path stroke-width="6" stroke-dasharray="0 12" d="M246 48h25"/>
+    <path d="M329 164h18m7-5v10m8-17v24m8-18v12m8-16v20m8-27v34m8-23v12m8-16v20m8-15v30m8-22v14m8-19v24m8-17v10m8-14v18m8-13v8m7-4h18"/>
+    <path d="M603 110h63m-11-11 11 11-11 11"/>
+    <!-- Package and phone -->
+    <path d="M694 55h56l27 27v81h-83ZM750 55v27h27"/>
+    <path d="M806 110h84m-11-11 11 11-11 11"/>
+    <rect x="933" y="19" width="118" height="198" rx="15"/>
+    <path d="M977 32h30M950 55h83m-83 14h69m-69 36h83m-83 14h54m-54 21h83" stroke-width="3"/>
+    <path stroke="#f6d36b" stroke-width="14" stroke-linecap="butt" d="M946 87h90"/>
+    <path d="M950 87h82" stroke-width="3"/>
+    <circle cx="992" cy="176" r="21"/>
+    <path fill="#004483" d="M988 168v16l12-8Z"/>
+    <path stroke-width="2.5" stroke-dasharray="6 7" d="M404 228v48h91m428 0h69v-43"/>
+    <path stroke-width="2.5" d="m396 236 8-8 8 8m572 5 8-8 8 8"/>
+  </g>
+  <g text-anchor="middle" font-family="Arial, Helvetica, sans-serif" fill="#222" font-size="20">
+    <g fill="#004483" font-weight="bold" font-size="24">
+      <text x="80" y="186">EPUB</text>
+      <text x="404" y="92">Readio Studio</text>
+      <text x="735" y="128">.abk</text>
+    </g>
+    <text x="510" y="54" font-size="17">Windows</text>
+    <text x="404" y="118">Edit text and assign voices</text>
+    <text x="404" y="141">Generate audio with Irodori</text>
+    <text x="735" y="190">Text and audio</text>
+    <text x="848" y="91">Copy</text>
+    <text x="865" y="45" fill="#004483" font-size="23" font-weight="bold">Readio</text>
+    <text x="865" y="68" font-size="18">Android</text>
+    <text x="865" y="148" font-size="18">Play and</text>
+    <text x="865" y="170" font-size="18">read along</text>
+    <text x="709" y="262" font-weight="bold" fill="#004483">Optional Google Drive (private builds)</text>
+    <text x="709" y="289">Download books and sync reading positions</text>
+  </g>
+</svg>

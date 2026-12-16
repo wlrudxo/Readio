@@ -4,7 +4,7 @@ PC에서 만든 `.abk`를 가져와 본문·루비·삽화를 읽고, 오디오�
 
 ## 빌드
 
-JDK 21과 Android SDK platform 36, build-tools 35.0.0, platform-tools를 준비하고 JAVA_HOME·ANDROID_HOME을 설정한다. 단위 테스트와 기기 테스트는 [설치 안내](../README.md#설치)에 따라 backend와 FFmpeg를 준비한 뒤 저장소 루트에서 실행한다. APK만 빌드할 때는 읽기용 ABK를 만들 필요가 없다.
+JDK 21과 Android SDK platform 36, build-tools 35.0.0, platform-tools를 준비하고 JAVA_HOME·ANDROID_HOME을 설정한다. 단위 테스트와 기기 테스트는 [설치 안내](../README.ko.md#설치)에 따라 backend와 FFmpeg를 준비한 뒤 저장소 루트에서 실행한다. APK만 빌드할 때는 읽기용 ABK를 만들 필요가 없다.
 
 ```powershell
 backend/.venv/Scripts/python.exe mobile/scripts/make_package_fixtures.py --reading-only

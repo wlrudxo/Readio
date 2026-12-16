@@ -10,6 +10,11 @@ DENIED_DIRS = {'dev_book', 'VoiceDesign', 'VoiceCollect', 'analysis-output', 'ou
 MEDIA = {'.epub', '.pdf', '.abk', '.wav', '.mp3', '.ogg', '.opus', '.flac', '.mp4', '.mkv', '.png', '.jpg', '.jpeg', '.ico', '.safetensors', '.pt', '.pth', '.ckpt', '.jks', '.keystore', '.p12', '.pfx', '.pem'}
 MEDIA.update({'.audiobook', '.zip', '.7z', '.rar', '.m4b', '.aac', '.mov', '.avi', '.bin', '.jar', '.webp', '.gif', '.ttf', '.otf'})
 ALLOWED = {'frontend/icons/app-icon.png', 'frontend/icons/app-icon.ico', 'mobile/app/src/androidTest/assets/readio-v1.abk', 'mobile/app/src/androidTest/assets/readio-v2.abk', 'mobile/app/src/androidTest/assets/readio-reading-v1.abk', 'mobile/app/src/androidTest/assets/readio-reading-v2.abk'}
+ALLOWED.update({
+    'docs/images/studio-library.png',
+    'docs/images/studio-player.png',
+    'docs/images/studio-production.png',
+})
 ALLOWED.add('mobile/gradle/wrapper/gradle-wrapper.jar')
 ALLOWED.update({'samples/too-many-detectives/images/cover.jpg', 'samples/too-many-detectives/images/cover-art.jpg', 'samples/too-many-detectives/images/frontispiece.jpg', 'samples/too-many-detectives/images/illust-01.jpg', 'samples/too-many-detectives/images/illust-02.jpg', 'samples/too-many-detectives/images/illust-03.jpg', 'samples/too-many-detectives/images/illust-04.jpg', 'samples/too-many-detectives/images/illust-05.jpg', 'samples/too-many-detectives/images/paw.png', 'samples/too-many-detectives/images/gaiji-shikaru.png'})
 ALLOWED.add('samples/public-domain/kaze-no-matasaburo.epub')
