@@ -135,7 +135,7 @@ class ReaderTypographyTest {
             ReadioTheme(dark = false) {
                 Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 24.dp)) {
                     ReaderFont.entries.forEach { font ->
-                        Text(font.label)
+                        Text(androidx.compose.ui.res.stringResource(font.label))
                         ReaderText(sample, emptyList(), 21, font.family, MaterialTheme.colorScheme.onSurface,
                             Modifier.fillMaxWidth(), onTextLayout = { results[font] = it })
                     }
@@ -227,7 +227,7 @@ class ReaderTypographyTest {
                 Surface(color = MaterialTheme.colorScheme.background) {
                     Column(Modifier.fillMaxSize().padding(horizontal = if (large.value) 48.dp else if (compact.value) 12.dp else 24.dp, vertical = 24.dp)
                         .verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(if (large.value || compact.value) 0.dp else 28.dp)) {
-                        Text("루비 확인 · ${selected.value.label} · ${if (large.value) "30 / 여백 48 / 간격 0" else if (compact.value) "21 / 여백 12 / 간격 0" else "기본 21 / 여백 24 / 간격 28"}")
+                        Text("루비 확인 · ${androidx.compose.ui.res.stringResource(selected.value.label)} · ${if (large.value) "30 / 여백 48 / 간격 0" else if (compact.value) "21 / 여백 12 / 간격 0" else "기본 21 / 여백 24 / 간격 28"}")
                         samples.forEachIndexed { index, sample ->
                             ReaderText(sample.text, sample.ruby, if (large.value) 30 else 21, selected.value.family,
                                 MaterialTheme.colorScheme.onSurface, fontWeight = if (index == 1) FontWeight.SemiBold else FontWeight.Normal)

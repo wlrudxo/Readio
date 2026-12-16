@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { computed, onBeforeUnmount, onMounted, ref, type Ref } from "vue";
 import type { TtsSegmentViewItem } from "../components/viewer/ViewerWorkspaceProduction.types";
 import { useViewerSearch, type ViewerSearchResult } from "./useViewerSearch";
@@ -40,7 +41,7 @@ export function useViewerSearchController(options: UseViewerSearchControllerOpti
     const segmentLocation = options.resolveSegmentLocationByUid(segmentUid);
     return segmentLocation
       ? options.resolveChapterTitleBySegmentNo(segmentLocation.segmentNo)
-      : "본문";
+      : t("packageExport.text");
   }
 
   function resolveSearchDocumentPercent(segmentUid: string) {

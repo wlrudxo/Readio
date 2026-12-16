@@ -1,3 +1,4 @@
+import * as i18n from "../src/renderer/i18n.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -25,6 +26,7 @@ function fixture(t) {
   let saved;
   const api = {};
   vm.runInNewContext(compile(read("../src/renderer/lib/api.ts")), {
+    require: () => i18n,
     exports: api, Error, TypeError, setTimeout,
     fetch: (url, options) => new Promise((resolve, reject) => {
       const body = options?.body ? JSON.parse(options.body) : undefined;
@@ -40,7 +42,7 @@ function fixture(t) {
   const models = {};
   const catalog = JSON.parse(read("../../shared/tts_models.json"));
   vm.runInNewContext(compile(read("../src/renderer/lib/ttsModels.ts")), {
-    exports: models, Error, require: () => catalog,
+    exports: models, Error, require: key => key.endsWith("/i18n") ? i18n : catalog,
   });
   const exports = {};
   vm.runInNewContext(compile(read("../src/renderer/store/appSettingsStore.ts")), {
@@ -50,6 +52,7 @@ function fixture(t) {
       clearTimeout(id) { timers.delete(id); },
     },
     require: name => {
+      if (name.endsWith("/i18n")) return i18n;
       if (name === "vue") return vue;
       if (name === "pinia") return { defineStore: (_id, setup) => setup };
       if (name === "../lib/api") return api;

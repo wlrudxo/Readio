@@ -14,6 +14,7 @@ from typing import Any
 
 from fastapi import HTTPException
 
+from ..ui_error import UiError, error_message
 from .timeline_storage_service import encode_timeline
 from .document_model_service import build_document_model
 from .extract_service import ensure_epub_contents, find_epub_cover_member
@@ -373,7 +374,7 @@ def _prepare_document_v2_rebuild(
     paths = get_book_paths(book_id)
     existing_book = read_json(paths.book_json, default=None)
     if not isinstance(existing_book, dict):
-        raise HTTPException(status_code=404, detail=f"Book not found: {book_id}")
+        raise UiError(404, f"Book not found: {book_id}", "errors.bookMissing", book_id)
     expected_revision = read_project_revision(book_id)
     if previous_segments_snapshot is not None:
         old_segments = [dict(item) for item in previous_segments_snapshot]
@@ -657,7 +658,7 @@ def _bootstrap_document_v2_events(
         else acquire_project_operation(book_id, "document_v2_rebuild", blocking=False)
     )
     with operation_context:
-        yield {"type": "phase", "phase": "loading", "message": "프로젝트 확인 중", "total": 100}
+        yield {"type": "phase", "phase": "loading", "ui": {"code": "generation.loading", "params": []}, "message": "프로젝트 확인 중", "total": 100}
         load_book(book_id)
         paths = get_book_paths(book_id)
         recovered = recover_incomplete_document_v2_transactions(book_id)
@@ -667,6 +668,7 @@ def _bootstrap_document_v2_events(
             "type": "phase",
             "phase": "preparing",
             "message": "새 프로젝트 snapshot 계산 및 검증 중",
+            "ui": {"code": "generation.preparing", "params": []},
             "total": 100,
         }
         prepared = _prepare_document_v2_rebuild(
@@ -684,6 +686,7 @@ def _bootstrap_document_v2_events(
             "type": "phase",
             "phase": "committing",
             "message": "검증된 snapshot 교체 중",
+            "ui": {"code": "generation.committing", "params": []},
             "total": 100,
         }
         transaction_dir, artifacts = _stage_document_v2_transaction(prepared)
@@ -759,4 +762,5 @@ def stream_bootstrap_document_v2(book_id: str) -> Iterator[str]:
         yield from (emit_json_line(event) for event in _bootstrap_document_v2_events(book_id))
     except Exception as exc:
         logger.exception("Document v2 bootstrap streaming failed for book_id=%s", book_id)
-        yield emit_json_line({"type": "error", "message": f"{type(exc).__name__}: {exc}"})
+        ui = error_message(exc) if isinstance(exc, HTTPException) else {}
+        yield emit_json_line({"type": "error", "message": f"{type(exc).__name__}: {exc}", **ui})

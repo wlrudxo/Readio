@@ -15,7 +15,7 @@ internal fun readRubyBlock(block: Element): RubyBlock {
     val ruby = mutableListOf<RubyAnnotation>()
     fun annotate(start: Int, reading: String) {
         if (reading.isNotBlank()) {
-            require(text.length > start) { "루비의 본문이 없습니다." }
+            requireValid(text.length > start, R.string.ruby_missing)
             ruby += RubyAnnotation(start, text.length, reading)
         }
     }
@@ -29,7 +29,7 @@ internal fun readRubyBlock(block: Element): RubyBlock {
                     val bases = node.children().filter { it.normalName() == "rb" }
                     if (bases.isNotEmpty()) {
                         val readings = node.select("rt")
-                        require(readings.size == bases.size || readings.size == 1) { "지원하지 않는 루비 대응 구조입니다." }
+                        requireValid(readings.size == bases.size || readings.size == 1, R.string.ruby_structure)
                         val groupStart = text.length
                         bases.forEachIndexed { index, base ->
                             val start = text.length
@@ -70,7 +70,7 @@ internal fun chapterRubyBlocks(chapter: Chapter, reader: JSONObject): Map<Pair<S
         Jsoup.parse(section.getString("html")).select("[data-reader-block-index]").forEach { block ->
             val key = path to block.attr("data-reader-block-index").toInt()
             if (key in needed) {
-                require(key !in blocks) { "중복 본문 블록: $key" }
+                requireValid(key !in blocks, R.string.text_duplicate, key)
                 blocks[key] = readRubyBlock(block)
             }
         }
@@ -87,9 +87,9 @@ internal fun chapterScriptCues(chapter: Chapter, blocks: Map<Pair<String, Int>, 
         val block = blocks.getValue(source.path to source.blockIndex)
         val start = block.text.offsetByCodePoints(0, source.start)
         val end = block.text.offsetByCodePoints(0, source.end)
-        require(block.text.substring(start, end) == segment.text) { "본문과 문장 텍스트가 다릅니다: ${segment.uid}" }
+        requireValid(block.text.substring(start, end) == segment.text, R.string.text_mismatch, segment.uid)
         val annotations = block.ruby.filter { it.start < end && it.end > start }.map {
-            require(it.start >= start && it.end <= end) { "루비가 문장 경계를 넘습니다: ${segment.uid}" }
+            requireValid(it.start >= start && it.end <= end, R.string.ruby_boundary, segment.uid)
             it.copy(start = it.start - start, end = it.end - start)
         }
         ScriptCue(segment.startMs, segment.endMs, segment.text, segment.uid, annotations)

@@ -6,6 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from .ui_error import UiError
 from .routes import (
     app_config,
     bookmarks,
@@ -72,6 +73,11 @@ app.add_middleware(
 )
 
 
+@app.exception_handler(UiError)
+async def ui_error_handler(_request: Request, exc: UiError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail, "ui": exc.ui})
+
+
 @app.exception_handler(ArtifactReadError)
 async def artifact_read_error_handler(_request: Request, exc: ArtifactReadError) -> JSONResponse:
     return JSONResponse(
@@ -79,6 +85,7 @@ async def artifact_read_error_handler(_request: Request, exc: ArtifactReadError)
         content={
             "detail": {
                 "code": "project_artifact_unreadable",
+                "ui": {"code": "library.restore", "params": [str(exc)]},
                 "message": str(exc),
                 "action": "손상된 파일을 복원하거나 명시적으로 재생성한 뒤 다시 시도하세요.",
             }

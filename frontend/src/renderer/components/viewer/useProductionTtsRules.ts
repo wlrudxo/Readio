@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { fetchJson } from "../../lib/api";
 import type {
@@ -83,7 +84,7 @@ export function useProductionTtsRules(
     clearMessageTimer();
     messageClearTimer = window.setTimeout(() => {
       messageClearTimer = null;
-      if (ttsRulesMessage.value === "저장됨") {
+      if (ttsRulesMessage.value === t("productionCharacterCast.saved")) {
         ttsRulesMessage.value = "";
       }
     }, 1600);
@@ -106,7 +107,7 @@ export function useProductionTtsRules(
       const payload = await fetchJson<TtsRulesPayload>(
         `/books/${encodeURIComponent(currentBookId)}/tts-rules/combined`,
         undefined,
-        "TTS rules load failed",
+        t("productionTtsRules.readingRulesLoadFailed"),
       );
       if (request !== revision) return;
       ttsRules.value = (payload.items ?? [])
@@ -117,7 +118,7 @@ export function useProductionTtsRules(
     } catch (error) {
       if (request !== revision) return;
       console.error(error);
-      ttsRulesMessage.value = "읽기 규칙 불러오기 실패";
+      ttsRulesMessage.value = t("productionTtsRules.readingRulesLoadFailed");
     } finally {
       if (request === revision) loadingTtsRules.value = false;
     }
@@ -153,7 +154,7 @@ export function useProductionTtsRules(
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ items }),
           },
-          "TTS rules save failed",
+          t("rules.save"),
         );
         return true;
       } catch (error) {
@@ -166,7 +167,7 @@ export function useProductionTtsRules(
     const saved = await done;
     if (request !== revision || lastSave?.done !== done) return;
     savingTtsRules.value = false;
-    ttsRulesMessage.value = saved ? "저장됨" : `저장 실패 · ${failure}`;
+    ttsRulesMessage.value = saved ? t("productionCharacterCast.saved") : t("productionTtsRules.saveFailed", failure);
     if (saved) {
       scheduleClearSavedMessage();
       options?.onSaved?.();
@@ -191,7 +192,7 @@ export function useProductionTtsRules(
             text: ttsRulesPreviewInput.value,
           }),
         },
-        "TTS rules preview failed",
+        t("rules.preview"),
       );
       if (request !== revision) return null;
       ttsRulesPreviewResult.value = payload;

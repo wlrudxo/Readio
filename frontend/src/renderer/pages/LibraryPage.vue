@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t, type UiMessage, translateMessage } from "../i18n";
 import ListeningSyncButton from "../components/layout/ListeningSyncButton.vue";
 import LibraryMetadataDialog, { type SegmentationStatusPayload } from "../components/library/LibraryMetadataDialog.vue";
 import LibraryBookCard from "../components/library/LibraryBookCard.vue";
@@ -94,7 +95,7 @@ const sortMode = ref<LibrarySortMode>(readStoredLibrarySort());
 const filterMenuOpen = ref(false);
 const sortMenuOpen = ref(false);
 const addMenuOpen = ref(false);
-type PublishResult = { counts: { published: number; skipped: number; failed: number }; books: { book_id: string; status: string; error?: string }[] };
+type PublishResult = { counts: { published: number; skipped: number; failed: number }; books: { book_id: string; status: string; error?: string; ui?: UiMessage }[] };
 const publishingReadio = ref(false);
 const readioPublishResult = ref<PublishResult | null>(null);
 
@@ -108,16 +109,16 @@ async function publishReadioLibrary() {
     const job = await runTtsStreamJob<PublishResult>({
       endpoint: "/readio-library/publish/stream",
       request: { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ book_ids: ids.length ? ids : null }) },
-      title: "Readio 서재 발행", initialDetail: "변경된 책 확인 중", total: ids.length || totalBooks.value,
-      progressDetail: event => event.message ?? "서재 발행 중", errorMessage: "Readio 서재 발행 실패",
+      title: t("library.publishReadioLibrary"), initialDetail: t("library.checkingChangedBooks"), total: ids.length || totalBooks.value,
+      progressDetail: event => event.message ?? t("library.publishingLibrary"), errorMessage: t("library.readioLibraryPublishFailed"),
     });
-    if (!job.result) throw new Error("서재 발행 결과가 없습니다.");
+    if (!job.result) throw new Error(t("library.noPublishingResult"));
     readioPublishResult.value = job.result;
     const counts = job.result.counts;
-    const summary = `발행 ${counts.published} · 건너뜀 ${counts.skipped} · 실패 ${counts.failed}`;
+    const summary = t("library.publishCounts", counts.published, counts.skipped, counts.failed);
     if (counts.failed) job.fail(summary);
     else job.finish(summary);
-    toastStore.pushToast({ type: counts.failed ? "error" : "success", message: `Readio 서재: ${summary}` });
+    toastStore.pushToast({ type: counts.failed ? "error" : "success", message: t("library.readioResult", summary) });
   } catch (error) {
     toastStore.pushToast({ type: "error", message: error instanceof Error ? error.message : String(error) });
   } finally {
@@ -154,25 +155,25 @@ const completeBooks = computed(() => sectionBooks.value.filter((book) => library
 const textReadyBooks = computed(() => sectionBooks.value.filter((book) => Boolean(book.status?.segments_v2_ready || book.status?.document_model_v2_ready)));
 
 const filterItems = computed(() => [
-  { value: "all" as const, label: "전체", count: () => totalBooks.value },
-  { value: "favorite" as const, label: "즐겨찾기", count: () => sectionBooks.value.filter((book) => Boolean(book.favorite)).length },
-  { value: "active" as const, label: isStudio.value ? "작업 중" : "감상 중", count: () => activeBooks.value.length },
-  { value: "complete" as const, label: isStudio.value ? "제작 완료" : "감상 완료", count: () => completeBooks.value.length },
+  { value: "all" as const, get label() { return t("tocSidebar.all"); }, count: () => totalBooks.value },
+  { value: "favorite" as const, get label() { return t("libraryBookCard.favorites"); }, count: () => sectionBooks.value.filter((book) => Boolean(book.favorite)).length },
+  { value: "active" as const, label: isStudio.value ? t("library.inProgress") : t("library.listening"), count: () => activeBooks.value.length },
+  { value: "complete" as const, label: isStudio.value ? t("library.produced") : t("library.finished"), count: () => completeBooks.value.length },
   ...(isStudio.value ? [
-    { value: "text-ready" as const, label: "텍스트 준비", count: () => textReadyBooks.value.length },
-    { value: "needs-voice" as const, label: "음성 대기", count: () => sectionBooks.value.filter((book) => libraryProgressPercent(book) === 0).length },
+    { value: "text-ready" as const, get label() { return t("library.textReady"); }, count: () => textReadyBooks.value.length },
+    { value: "needs-voice" as const, get label() { return t("library.awaitingAudio"); }, count: () => sectionBooks.value.filter((book) => libraryProgressPercent(book) === 0).length },
   ] : []),
 ]);
 
 const selectedFilterItem = computed(() =>
-  filterItems.value.find((item) => item.value === selectedFilter.value) ?? { value: "all" as const, label: "전체", count: totalBooks.value },
+  filterItems.value.find((item) => item.value === selectedFilter.value) ?? { value: "all" as const, get label() { return t("tocSidebar.all"); }, count: totalBooks.value },
 );
 const sortItems = [
-  { value: "custom" as const, label: "사용자 지정" },
-  { value: "recent" as const, label: "최근순" },
-  { value: "title" as const, label: "제목순" },
-  { value: "author" as const, label: "저자순" },
-  { value: "voice" as const, label: "진행순" },
+  { value: "custom" as const, get label() { return t("library.custom"); } },
+  { value: "recent" as const, get label() { return t("library.recent"); } },
+  { value: "title" as const, get label() { return t("library.byTitle"); } },
+  { value: "author" as const, get label() { return t("library.byAuthor"); } },
+  { value: "voice" as const, get label() { return t("library.byProgress"); } },
 ];
 const selectedSortItem = computed(() =>
   sortItems.find((item) => item.value === sortMode.value) ?? sortItems[0],
@@ -242,11 +243,11 @@ const shelfEntries = computed<ShelfEntry[]>(() => {
 });
 // Shelf: all books and folders; folder: its books; search/filter: matches out of all books.
 const shelfCountLabel = computed(() => {
-  if (currentFolderId.value) return `${visibleBooks.value.length}권`;
-  if (showFolderTiles.value) return folders.value.length ? `${totalBooks.value}권 · 폴더 ${folders.value.length}` : `${totalBooks.value}권`;
+  if (currentFolderId.value) return t("libraryFolderTile.books", visibleBooks.value.length);
+  if (showFolderTiles.value) return folders.value.length ? t("library.booksFolders", totalBooks.value, folders.value.length) : t("libraryFolderTile.books", totalBooks.value);
   return `${filteredBooks.value.length}/${totalBooks.value}`;
 });
-const shelfCountTitle = computed(() => (currentFolderId.value || showFolderTiles.value ? undefined : "검색·필터와 일치하는 책 / 전체 책"));
+const shelfCountTitle = computed(() => (currentFolderId.value || showFolderTiles.value ? undefined : t("library.matchingBooksAllBooks")));
 const shelfBookIds = computed(() => shelfEntries.value.flatMap((entry) => (entry.kind === "book" ? [entry.book.id] : [])));
 
 const selectedIds = ref<Set<string>>(new Set());
@@ -373,7 +374,7 @@ async function runFolderChange(change: () => Promise<void>) {
   } catch (error) {
     toastStore.pushToast({
       type: "error",
-      message: error instanceof Error ? error.message : "폴더 변경에 실패했습니다.",
+      message: error instanceof Error ? error.message : t("library.couldNotUpdateFolder"),
       durationMs: 3600,
     });
   }
@@ -434,11 +435,11 @@ async function removeFromFolder(bookIds: string[]) {
 async function confirmDeleteFolder(folder: LibraryFolder) {
   folderMenu.value = null;
   const confirmed = await confirmStore.openConfirm({
-    title: "폴더를 삭제할까요?",
+    title: t("library.deleteFolder"),
     message: folder.name,
-    details: ["폴더 안의 책은 삭제되지 않고 라이브러리로 돌아갑니다."],
-    confirmText: "폴더 삭제",
-    cancelText: "취소",
+    details: [t("library.booksWillReturnToTheLibrary")],
+    confirmText: t("library.deleteFolderAction"),
+    cancelText: t("libraryBookNotes.cancel"),
     tone: "danger",
   });
   if (!confirmed) return;
@@ -541,7 +542,7 @@ function suggestFolderName(bookIds: string[]) {
     while (!title.startsWith(prefix)) prefix = prefix.slice(0, -1);
   }
   prefix = prefix.replace(/[\s\d・:：\-~〜(（【<＜〈「『]+$/u, "").trim();
-  return prefix.length >= 2 ? prefix : "새 폴더";
+  return prefix.length >= 2 ? prefix : t("library.newFolder");
 }
 
 async function handleEntryDrop(entry: ShelfEntry) {
@@ -628,7 +629,7 @@ async function addBook() {
           source_epub: epubPath,
         }),
       },
-      "Import failed",
+      t("app.importFailed"),
     );
 
     if (isStudio.value) await loadBooks();
@@ -637,7 +638,7 @@ async function addBook() {
     searchQuery.value = "";
   } catch (error) {
     console.error(error);
-    errorMessage.value = `EPUB 가져오기 실패: ${error instanceof Error ? error.message : String(error)}`;
+    errorMessage.value = t("library.epubImportFailed", error instanceof Error ? error.message : String(error));
   } finally {
     loading.value = false;
   }
@@ -658,7 +659,7 @@ async function importAudiobook() {
     selectedFilter.value = "all";
     searchQuery.value = "";
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : "패키지 가져오기에 실패했습니다.";
+    errorMessage.value = error instanceof Error ? error.message : t("library.packageImportFailed");
   } finally {
     loading.value = false;
   }
@@ -676,13 +677,13 @@ async function deleteBook(book: BookItem | null) {
       {
         method: "DELETE",
       },
-      "Delete failed",
+      t("app.deleteFailed"),
     );
     await loadBooks();
   } catch (error) {
     console.error(error);
     const detail = error instanceof Error && error.message ? ` ${error.message}` : "";
-    errorMessage.value = `작품 삭제에 실패했습니다.${detail}`;
+    errorMessage.value = t("library.couldNotDeleteBook", detail);
   } finally {
     deleting.value = false;
   }
@@ -702,14 +703,14 @@ async function toggleFavorite(book: BookItem | null) {
         },
         body: JSON.stringify({ favorite: nextFavorite }),
       },
-      "Favorite update failed",
+      t("library.couldNotUpdateFavorite"),
     );
     book.favorite = Boolean(updated.favorite);
   } catch (error) {
     console.error(error);
     toastStore.pushToast({
       type: "error",
-      message: "즐겨찾기 변경에 실패했습니다.",
+      message: t("library.couldNotUpdateFavorite"),
       durationMs: 3200,
     });
   }
@@ -718,11 +719,11 @@ async function toggleFavorite(book: BookItem | null) {
 async function confirmDeleteBook(book: BookItem) {
   closeContextMenu();
   const confirmed = await confirmStore.openConfirm({
-    title: "작품을 삭제할까요?",
+    title: t("library.deleteBook"),
     message: displayBookTitle(book),
-    details: [book.can_produce ? "프로젝트 폴더와 추출 결과가 함께 삭제됩니다." : "책장에서 제거합니다. 감상 기록은 보존되어 다시 가져오면 이어집니다."],
-    confirmText: "삭제",
-    cancelText: "취소",
+    details: [book.can_produce ? t("library.theProjectFolderAndExtractedFiles") : t("library.removeFromLibraryImportAgainTo")],
+    confirmText: t("library.delete"),
+    cancelText: t("libraryBookNotes.cancel"),
     tone: "danger",
   });
   if (!confirmed) {
@@ -732,7 +733,7 @@ async function confirmDeleteBook(book: BookItem) {
 }
 
 function formatAuthor(book: BookItem) {
-  return book.library?.author || book.metadata?.author || "작가 미상";
+  return book.library?.author || book.metadata?.author || t("library.unknownAuthor");
 }
 
 function displayBookTitle(book: BookItem | null | undefined) {
@@ -803,7 +804,7 @@ async function showMetadata(book: BookItem) {
     const payload = await fetchJson<DocumentV2StatusPayload>(
       `/books/${encodeURIComponent(book.id)}/document-v2/status`,
       undefined,
-      "세그먼트 규칙 상태를 불러오지 못했습니다.",
+      t("project.couldNotLoadSegmentationRuleStatus"),
     );
     if (requestId === metadataRequestId && metadataDialogBook.value?.id === book.id) {
       metadataSegmentation.value = payload.segmentation ?? null;
@@ -825,16 +826,16 @@ async function openProjectFolder(book: BookItem | null) {
     const location = await fetchJson<ProjectLocationPayload>(
       `/books/${encodeURIComponent(book.id)}/project-location`,
       undefined,
-      "프로젝트 폴더 위치를 불러오지 못했습니다.",
+      t("library.couldNotLocateProjectFolder"),
     );
     const result = await invokeElectron<ShellOpenPathResult>("shell:open-path", location.project_dir);
     if (!result?.ok) {
-      throw new Error(result?.error || "프로젝트 폴더를 열지 못했습니다.");
+      throw new Error(result?.error || t("library.couldNotOpenProjectFolder"));
     }
   } catch (error) {
     toastStore.pushToast({
       type: "error",
-      message: error instanceof Error ? error.message : "프로젝트 폴더를 열지 못했습니다.",
+      message: error instanceof Error ? error.message : t("library.couldNotOpenProjectFolder"),
       durationMs: 3600,
     });
   } finally {
@@ -849,15 +850,15 @@ function formatCountDelta(value: number) {
 
 function buildRebuildPreviewDetails(payload: RebuildPreviewPayload | null) {
   if (!payload) {
-    return ["preview를 불러오지 못했습니다. 실행하면 현재 EPUB 기준으로 세그먼트를 다시 구성합니다."];
+    return [t("library.previewUnavailableRebuildWillUseCurrent")];
   }
   const diff = payload.diff ?? {};
   return [
-    `현재 세그먼트: ${Number(payload.current?.count ?? 0)}개`,
-    `재생성 후: ${Number(payload.next?.count ?? 0)}개 (${formatCountDelta(Number(diff.count_delta ?? 0))})`,
-    `유지 UID: ${Number(diff.kept_uid_count ?? 0)}개`,
-    `추가 UID: ${Number(diff.added_uid_count ?? 0)}개 / 제거 UID: ${Number(diff.removed_uid_count ?? 0)}개`,
-    `번호 변경 UID: ${Number(diff.renumbered_uid_count ?? 0)}개`,
+    t("segments.currentSegments", Number(payload.current?.count ?? 0)),
+    t("segments.afterRebuild", Number(payload.next?.count ?? 0), formatCountDelta(Number(diff.count_delta ?? 0))),
+    t("library.keptUIDs", Number(diff.kept_uid_count ?? 0)),
+    t("segments.uidsAddedRemoved", Number(diff.added_uid_count ?? 0), Number(diff.removed_uid_count ?? 0)),
+    t("segments.renumberedUIDs", Number(diff.renumbered_uid_count ?? 0)),
   ];
 }
 
@@ -869,18 +870,18 @@ async function regenerateSegments(book: BookItem | null) {
     preview = await fetchJson<RebuildPreviewPayload>(
       `/books/${encodeURIComponent(book.id)}/document-v2/rebuild-preview`,
       undefined,
-      "세그먼트 재생성 preview를 불러오지 못했습니다.",
+      t("library.couldNotLoadRebuildPreview"),
     );
   } catch (error) {
     console.error(error);
   }
 
   const confirmed = await confirmStore.openConfirm({
-    title: "세그먼트를 재생성할까요?",
+    title: t("library.rebuildSegments"),
     message: displayBookTitle(book),
     details: buildRebuildPreviewDetails(preview),
-    confirmText: "재생성",
-    cancelText: "취소",
+    confirmText: t("library.regenerate"),
+    cancelText: t("libraryBookNotes.cancel"),
     tone: "warning",
   });
   if (!confirmed) return;
@@ -890,27 +891,27 @@ async function regenerateSegments(book: BookItem | null) {
     const streamJob = await runTtsStreamJob<{ segments?: { count?: number } }>({
       endpoint: `/books/${encodeURIComponent(book.id)}/document-v2/bootstrap/stream`,
       request: { method: "POST" },
-      title: "세그먼트 재생성",
-      initialDetail: `${displayBookTitle(book)} 준비 중`,
+      title: t("library.rebuildAction"),
+      initialDetail: t("library.preparing", displayBookTitle(book)),
       total: 100,
-      emptyBodyMessage: "세그먼트 재생성 응답이 비어 있습니다.",
-      errorPrefix: "세그먼트 재생성 실패",
-      errorMessage: "세그먼트 재생성에 실패했습니다.",
-      completeDetail: "라이브러리 갱신 중",
-      progressDetail: () => `${displayBookTitle(book)} 재구성 중`,
+      emptyBodyMessage: t("library.emptySegmentRebuildResponse"),
+      errorPrefix: t("library.segmentRebuildFailed"),
+      errorMessage: t("library.couldNotRebuildSegments"),
+      completeDetail: t("library.refreshingLibrary"),
+      progressDetail: () => t("library.rebuilding", displayBookTitle(book)),
     });
     invalidateViewerDocumentCache(book.id);
     await loadBooks();
-    streamJob.finish(`세그먼트 ${streamJob.result?.segments?.count ?? 0}개 재생성 완료`);
+    streamJob.finish(t("library.rebuiltSegments", streamJob.result?.segments?.count ?? 0));
     toastStore.pushToast({
       type: "success",
-      message: "세그먼트 재생성 완료",
+      message: t("library.segmentsRebuilt"),
       durationMs: 3200,
     });
   } catch (error) {
     toastStore.pushToast({
       type: "error",
-      message: error instanceof Error ? error.message : "세그먼트 재생성에 실패했습니다.",
+      message: error instanceof Error ? error.message : t("library.couldNotRebuildSegments"),
       durationMs: 4600,
     });
   } finally {
@@ -922,16 +923,16 @@ async function resetBookArtifacts(book: BookItem | null) {
   if (!book || isBookActionBusy(book)) return;
   closeContextMenu();
   const confirmed = await confirmStore.openConfirm({
-    title: "작품 산출물을 초기화할까요?",
+    title: t("library.resetBookOutputs"),
     message: displayBookTitle(book),
     details: [
-      "원본 EPUB와 표지는 유지합니다.",
-      "document model, reader cache, segments, speaker labels, timeline, 생성 음성, export, cache를 삭제합니다.",
-      "수동으로 만든 세그먼트 분할 규칙은 유지합니다.",
-      "초기화가 끝나면 document model과 세그먼트는 즉시 다시 생성됩니다.",
+      t("library.keepOriginalEPUBAndCover"),
+      t("library.deleteDocumentModelReaderCacheSegments"),
+      t("library.keepCustomSegmentationRules"),
+      t("library.rebuildDocumentModelAndSegmentsImmediately"),
     ],
-    confirmText: "초기화",
-    cancelText: "취소",
+    confirmText: t("settingsAppPanel.reset"),
+    cancelText: t("libraryBookNotes.cancel"),
     tone: "danger",
   });
   if (!confirmed) return;
@@ -941,19 +942,19 @@ async function resetBookArtifacts(book: BookItem | null) {
     await fetchJson(
       `/books/${encodeURIComponent(book.id)}/maintenance/reset-generated`,
       { method: "POST" },
-      "작품 초기화에 실패했습니다.",
+      t("library.bookResetFailed"),
     );
     invalidateViewerDocumentCache(book.id);
     await loadBooks();
     toastStore.pushToast({
       type: "success",
-      message: "작품 산출물 초기화 및 세그먼트 재생성 완료",
+      message: t("library.outputsResetAndSegmentsRebuilt"),
       durationMs: 3200,
     });
   } catch (error) {
     toastStore.pushToast({
       type: "error",
-      message: error instanceof Error ? error.message : "작품 초기화에 실패했습니다.",
+      message: error instanceof Error ? error.message : t("library.bookResetFailed"),
       durationMs: 4600,
     });
   } finally {
@@ -1049,7 +1050,7 @@ onUnmounted(() => {
       <select
         v-if="isSidebarCollapsed"
         class="h-9 rounded-md border border-border/80 bg-card px-2 text-xs font-semibold text-foreground"
-        aria-label="라이브러리 종류"
+        :aria-label="t('library.libraryType')"
         :title="librarySection.description"
         :value="librarySection.key"
         @change="router.push({ path: '/library', query: { tab: ($event.target as HTMLSelectElement).value } })"
@@ -1063,7 +1064,7 @@ onUnmounted(() => {
         />
         <input
           v-model="searchQuery"
-          placeholder="제목, 저자, 출판사, ISBN 검색"
+          :placeholder="t('library.searchTitleAuthorPublisherOrISBN')"
           class="h-9 w-full rounded-md border border-border/80 bg-card pl-9 pr-3 text-xs shadow-xs outline-none transition-colors focus:border-primary"
         >
       </label>
@@ -1137,7 +1138,7 @@ onUnmounted(() => {
           type="button"
           class="flex h-full w-8 items-center justify-center rounded transition-colors"
           :class="viewMode === 'grid' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted/60'"
-          title="그리드"
+          :title="t('library.grid')"
           @click="viewMode = 'grid'"
         >
           <Grid3X3 :size="15" />
@@ -1146,7 +1147,7 @@ onUnmounted(() => {
           type="button"
           class="flex h-full w-8 items-center justify-center rounded transition-colors"
           :class="viewMode === 'list' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted/60'"
-          title="목록"
+          :title="t('library.list')"
           @click="viewMode = 'list'"
         >
           <List :size="15" />
@@ -1155,8 +1156,8 @@ onUnmounted(() => {
 
       <div class="flex h-9 items-center gap-2 text-xs text-muted-foreground">
         <p class="whitespace-nowrap font-semibold tabular-nums" :title="shelfCountTitle">{{ shelfCountLabel }}</p>
-        <span v-if="loading">서재 불러오는 중</span>
-        <span v-else-if="progressPending">진행률 계산 중 · {{ progressPending }}권 남음</span>
+        <span v-if="loading">{{ t("library.loadingLibrary") }}</span>
+        <span v-else-if="progressPending">{{ t("library.calculatingProgressBooksLeft", progressPending) }}</span>
       </div>
 
       <div class="relative">
@@ -1164,8 +1165,8 @@ onUnmounted(() => {
           type="button"
           class="inline-flex size-9 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
           :disabled="loading"
-          title="책 추가"
-          aria-label="책 추가"
+          :title="t('library.addBook')"
+          :aria-label="t('library.addBook')"
           aria-controls="library-add-options"
           :aria-expanded="addMenuOpen"
           @click.stop="addMenuOpen = !addMenuOpen; filterMenuOpen = false; sortMenuOpen = false; closeContextMenu()"
@@ -1185,8 +1186,8 @@ onUnmounted(() => {
           >
             <FileText :size="16" class="mt-0.5 shrink-0 text-primary" />
             <span>
-              <span class="block text-xs font-semibold text-foreground">EPUB 가져오기</span>
-              <span class="mt-0.5 block text-[11px] text-muted-foreground">책을 추가하고 음성 제작</span>
+              <span class="block text-xs font-semibold text-foreground">{{ t("library.importEPUB") }}</span>
+              <span class="mt-0.5 block text-[11px] text-muted-foreground">{{ t("library.addABookToProduceAudio") }}</span>
             </span>
           </button>
           <button
@@ -1196,8 +1197,8 @@ onUnmounted(() => {
           >
             <Headphones :size="16" class="mt-0.5 shrink-0 text-primary" />
             <span>
-              <span class="block text-xs font-semibold text-foreground">패키지 가져오기</span>
-              <span class="mt-0.5 block text-[11px] text-muted-foreground">만든 오디오북을 가져오기</span>
+              <span class="block text-xs font-semibold text-foreground">{{ t("library.importPackage") }}</span>
+              <span class="mt-0.5 block text-[11px] text-muted-foreground">{{ t("library.importAFinishedAudiobook") }}</span>
             </span>
           </button>
           <button
@@ -1209,8 +1210,8 @@ onUnmounted(() => {
           >
             <Headphones :size="16" class="mt-0.5 shrink-0 text-primary" />
             <span>
-              <span class="block text-xs font-semibold text-foreground">Readio 서재 발행</span>
-              <span class="mt-0.5 block text-[11px] text-muted-foreground">{{ selectedIds.size ? `선택 ${selectedIds.size}권` : "전체 책" }} · 변경된 책만 갱신</span>
+              <span class="block text-xs font-semibold text-foreground">{{ t("library.publishReadioLibrary") }}</span>
+              <span class="mt-0.5 block text-[11px] text-muted-foreground">{{ selectedIds.size ? t("library.selectedBooks", selectedIds.size) : t("library.allBooks") }}{{ t("library.updateChangedBooksOnly") }}</span>
             </span>
           </button>
         </div>
@@ -1219,9 +1220,9 @@ onUnmounted(() => {
     </div>
 
     <div v-if="readioPublishResult" class="mt-3 rounded-lg border border-border p-3 text-xs text-soft-foreground" role="status">
-      <p>Readio 서재: 발행 {{ readioPublishResult.counts.published }} · 건너뜀 {{ readioPublishResult.counts.skipped }} · 실패 {{ readioPublishResult.counts.failed }}</p>
+      <p>{{ t("library.publishSummary", readioPublishResult.counts.published, readioPublishResult.counts.skipped, readioPublishResult.counts.failed) }}</p>
       <ul v-if="readioPublishResult.counts.failed" class="mt-2 space-y-1 text-red-500">
-        <li v-for="book in readioPublishResult.books.filter(item => item.status === 'failed')" :key="book.book_id">{{ book.book_id }}: {{ book.error }}</li>
+        <li v-for="book in readioPublishResult.books.filter(item => item.status === 'failed')" :key="book.book_id">{{ book.book_id }}: {{ book.ui ? translateMessage(book.ui) : book.error }}</li>
       </ul>
     </div>
 
@@ -1234,13 +1235,13 @@ onUnmounted(() => {
           type="button"
           class="inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs font-semibold text-soft-foreground transition-colors hover:bg-muted"
           :class="dragging?.bookIds.length ? 'ring-1 ring-dashed ring-primary' : ''"
-          title="라이브러리로 (책을 끌어 놓으면 폴더에서 뺍니다)"
+          :title="t('library.toLibraryDropBooksHereTo')"
           @click="closeFolder"
           @dragover.prevent
           @drop.prevent="dropOutOfFolder"
         >
           <ChevronLeft :size="15" />
-          라이브러리
+          {{ t("sidebarNav.library") }}
         </button>
         <span class="text-muted-foreground">/</span>
         <input
@@ -1248,7 +1249,7 @@ onUnmounted(() => {
           ref="folderNameInput"
           v-model="folderNameDraft"
           class="h-8 min-w-0 flex-1 rounded-md border border-primary bg-card px-2 text-sm font-bold text-foreground outline-none"
-          aria-label="폴더 이름"
+          :aria-label="t('libraryFolderDialog.folderName')"
           @keydown.enter.prevent="commitFolderName"
           @keydown.esc.stop.prevent="folderNameDraft = null"
           @blur="commitFolderName"
@@ -1257,19 +1258,19 @@ onUnmounted(() => {
           v-else
           class="min-w-0 truncate rounded-md px-1.5 py-1 text-sm font-bold text-foreground"
           :class="currentFolder ? 'cursor-text hover:bg-muted' : ''"
-          :title="currentFolder ? '더블클릭해서 이름 변경' : undefined"
+          :title="currentFolder ? t('library.doubleClickToRename') : undefined"
           @dblclick="startFolderRename"
         >
-          {{ currentFolder?.name ?? "폴더를 찾을 수 없습니다" }}
+          {{ currentFolder?.name ?? t("library.folderNotFound") }}
         </h2>
       </template>
       <div
         v-if="selectedIds.size"
         class="ml-auto inline-flex items-center gap-1 rounded-md border border-primary/30 bg-primary/5 px-2 py-1 text-xs"
       >
-        <span class="px-1 font-semibold tabular-nums text-primary">{{ selectedIds.size }}권 선택</span>
+        <span class="px-1 font-semibold tabular-nums text-primary">{{ t("library.selectionCount", selectedIds.size) }}</span>
         <button type="button" class="rounded px-2 py-1 text-soft-foreground hover:bg-muted" @click="openMoveDialog([...selectedIds])">
-          폴더로 이동
+          {{ t("library.moveToFolder") }}
         </button>
         <button
           v-if="currentFolderId"
@@ -1277,10 +1278,10 @@ onUnmounted(() => {
           class="rounded px-2 py-1 text-soft-foreground hover:bg-muted"
           @click="removeFromFolder([...selectedIds])"
         >
-          폴더에서 빼기
+          {{ t("library.removeFromFolder") }}
         </button>
         <button type="button" class="rounded px-2 py-1 text-muted-foreground hover:bg-muted" @click="clearSelection">
-          선택 해제
+          {{ t("voiceSourceTestTab.deselect") }}
         </button>
       </div>
     </div>
@@ -1374,7 +1375,7 @@ onUnmounted(() => {
                 <Folder :size="18" />
               </div>
               <p class="min-w-0 flex-1 truncate text-sm font-bold text-foreground">{{ entry.folder.name }}</p>
-              <p class="text-xs tabular-nums text-muted-foreground">{{ entry.books.length }}권</p>
+              <p class="text-xs tabular-nums text-muted-foreground">{{ t("libraryFolderTile.books", entry.books.length) }}</p>
             </button>
             <a
               v-else
@@ -1400,7 +1401,7 @@ onUnmounted(() => {
                 <div
                   v-if="entry.book.favorite"
                   class="absolute bottom-1 right-1 flex size-5 items-center justify-center text-amber-400 drop-shadow-[0_1px_2px_rgba(0,0,0,0.55)]"
-                  title="즐겨찾기"
+                  :title="t('libraryBookCard.favorites')"
                 >
                   <Star :size="13" fill="currentColor" />
                 </div>
@@ -1423,15 +1424,15 @@ onUnmounted(() => {
           class="flex min-h-[320px] flex-col items-center justify-center rounded-xl border border-dashed border-border/80 bg-card/60 text-center text-sm text-muted-foreground"
         >
           <template v-if="progressPending && !['all', 'favorite'].includes(selectedFilter)">
-            <p>필터와 일치하는 책을 확인하고 있어요.</p>
+            <p>{{ t("library.checkingForMatchingBooks") }}</p>
           </template>
           <template v-else-if="currentFolderId">
-            <p class="font-semibold text-soft-foreground">이 폴더에 표시할 책이 없습니다.</p>
-            <p class="mt-1">라이브러리에서 책을 끌어다 놓거나 우클릭 메뉴의 '폴더로 이동'을 쓰세요.</p>
+            <p class="font-semibold text-soft-foreground">{{ t("library.noBooksInThisFolder") }}</p>
+            <p class="mt-1">{{ t("library.dragBooksHereOrRightClick") }}</p>
           </template>
           <template v-else>
-            <p class="font-semibold text-soft-foreground">표시할 책이 없습니다.</p>
-            <p class="mt-1">검색어나 필터를 바꾸거나 EPUB·패키지를 추가하세요.</p>
+            <p class="font-semibold text-soft-foreground">{{ t("library.noBooksToDisplay") }}</p>
+            <p class="mt-1">{{ t("library.changeSearchOrFiltersOrAdd") }}</p>
           </template>
         </div>
       </div>
@@ -1449,26 +1450,25 @@ onUnmounted(() => {
         class="flex w-full items-center rounded px-3 py-2 text-left text-sm text-soft-foreground transition-colors hover:bg-muted"
         @click="showMetadata(contextMenu.book)"
       >
-        상세정보
+        {{ t("library.details") }}
       </button>
       <button
         class="flex w-full items-center rounded px-3 py-2 text-left text-sm text-soft-foreground transition-colors hover:bg-muted"
         @click="toggleFavorite(contextMenu.book)"
       >
-        {{ contextMenu.book.favorite ? '즐겨찾기 해제' : '즐겨찾기 등록' }}
+        {{ contextMenu.book.favorite ? t("library.removeFavorite") : t("library.addFavorite") }}
       </button>
       <button
         class="flex w-full items-center rounded px-3 py-2 text-left text-sm text-soft-foreground transition-colors hover:bg-muted"
         @click="openMoveDialog(actionBookIds(contextMenu.book))"
-      >
-        폴더로 이동{{ actionBookIds(contextMenu.book).length > 1 ? ` (${actionBookIds(contextMenu.book).length}권)` : '' }}
+      >{{ t("library.moveToFolder") }}{{ actionBookIds(contextMenu.book).length > 1 ? t("library.bookCount", actionBookIds(contextMenu.book).length) : '' }}
       </button>
       <button
         v-if="folderByBook.has(contextMenu.book.id)"
         class="flex w-full items-center rounded px-3 py-2 text-left text-sm text-soft-foreground transition-colors hover:bg-muted"
         @click="removeFromFolder(actionBookIds(contextMenu.book))"
       >
-        폴더에서 빼기
+        {{ t("library.removeFromFolder") }}
       </button>
       <button
         v-if="contextMenu.book.can_produce"
@@ -1476,7 +1476,7 @@ onUnmounted(() => {
         :disabled="isBookActionBusy(contextMenu.book)"
         @click="openProjectFolder(contextMenu.book)"
       >
-        프로젝트 폴더 열기
+        {{ t("library.openProjectFolder") }}
       </button>
       <div class="my-1 border-t border-border/60" />
       <button
@@ -1485,7 +1485,7 @@ onUnmounted(() => {
         :disabled="isBookActionBusy(contextMenu.book)"
         @click="regenerateSegments(contextMenu.book)"
       >
-        세그먼트 재생성
+        {{ t("library.rebuildAction") }}
       </button>
       <button
         v-if="contextMenu.book.can_produce"
@@ -1493,7 +1493,7 @@ onUnmounted(() => {
         :disabled="isBookActionBusy(contextMenu.book)"
         @click="resetBookArtifacts(contextMenu.book)"
       >
-        전체 초기화
+        {{ t("library.resetAll") }}
       </button>
       <div class="my-1 border-t border-border/60" />
       <button
@@ -1501,7 +1501,7 @@ onUnmounted(() => {
         :disabled="deleting || isBookActionBusy(contextMenu.book)"
         @click="confirmDeleteBook(contextMenu.book)"
       >
-        삭제
+        {{ t("library.delete") }}
       </button>
     </div>
 
@@ -1517,13 +1517,13 @@ onUnmounted(() => {
         class="flex w-full items-center rounded px-3 py-2 text-left text-sm text-soft-foreground transition-colors hover:bg-muted"
         @click="openRenameDialog(folderMenu.folder)"
       >
-        이름 변경
+        {{ t("library.rename") }}
       </button>
       <button
         class="flex w-full items-center rounded px-3 py-2 text-left text-sm text-destructive transition-colors hover:bg-destructive-soft"
         @click="confirmDeleteFolder(folderMenu.folder)"
       >
-        폴더 삭제
+        {{ t("library.deleteFolderAction") }}
       </button>
     </div>
 

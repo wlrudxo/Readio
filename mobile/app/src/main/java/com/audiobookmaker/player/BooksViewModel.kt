@@ -26,14 +26,14 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import androidx.media3.session.SessionResult
 
-internal fun Throwable.operationMessage(): String {
+internal fun Throwable.operationMessage(context: android.content.Context): String {
     val full = generateSequence(this) { it.cause }.any {
         it is android.database.sqlite.SQLiteFullException ||
             (it is android.system.ErrnoException && it.errno == android.system.OsConstants.ENOSPC) ||
             it.message?.contains("ENOSPC") == true
     }
-    return if (full) "기기에 여유 공간이 부족해요. 다시 받을 수 있는 책을 열고 책 관리 → 이 기기에서 지우기로 공간을 확보하세요. 감상 기록은 유지됩니다."
-        else message ?: "작업 실패"
+    return if (full) context.getString(R.string.storage_full)
+        else displayMessage(context) ?: context.getString(R.string.operation_failed)
 }
 
 class BooksViewModel @JvmOverloads constructor(application: Application,
@@ -57,22 +57,22 @@ class BooksViewModel @JvmOverloads constructor(application: Application,
         SessionToken(application, ComponentName(application, PlaybackService::class.java))).buildAsync()
 
     init {
-        viewModelScope.launch { runCatching { library.load(); cloud.load() }.onFailure { library.reportError("책장 읽기 오류: ${it.message}") } }
+        viewModelScope.launch { runCatching { library.load(); cloud.load() }.onFailure { library.reportError(app.getString(R.string.shelf_error, it.displayMessage(app))) } }
         controllerFuture.addListener({
             runCatching { controllerFuture.get() }.onSuccess { controller = it; connected.value = true }
-                .onFailure { library.reportError("플레이어 연결 실패: ${it.message}") }
+                .onFailure { library.reportError(app.getString(R.string.player_connection_failed, it.message)) }
         }, ContextCompat.getMainExecutor(application))
     }
 
     fun choosePackage(uri: Uri?) {
         if (uri == null) return
         if (busy.value != null) {
-            library.reportError("진행 중인 작업이 끝난 뒤 패키지를 다시 열어 주세요.")
+            library.reportError(app.getString(R.string.import_busy))
             return
         }
-        operation("패키지 가져오는 중…") {
+        operation(app.getString(R.string.importing)) {
             val book = importFromService(uri)
-            notice.value = "『${book.title}』 v${book.packageVersion} 준비됐어요."
+            notice.value = app.getString(R.string.import_ready, book.title, book.packageVersion)
         }
     }
     private suspend fun importFromService(uri: Uri, expected: CatalogBook? = null): Book {
@@ -96,7 +96,7 @@ class BooksViewModel @JvmOverloads constructor(application: Application,
                 catch (error: Exception) { continuation.resumeWithException(error) }
             }, ContextCompat.getMainExecutor(getApplication()))
         }
-        check(result.resultCode == SessionResult.RESULT_SUCCESS) { result.extras.getString("error") ?: "재생 명령 실패" }
+        check(result.resultCode == SessionResult.RESULT_SUCCESS) { result.extras.getString("error") ?: app.getString(R.string.playback_failed) }
         return result
     }
     fun wifi(): Boolean {
@@ -105,7 +105,7 @@ class BooksViewModel @JvmOverloads constructor(application: Application,
         return network?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true && network.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     }
     fun visitEntry(entry: ShelfEntry, update: Boolean, navigate: (Book, Boolean) -> Unit) {
-        operation("책 여는 중…") {
+        operation(app.getString(R.string.opening)) {
             val book = if (entry.local == null || update) downloadEntry(entry) ?: return@operation
                 else library.books.value.single { it.id == entry.id }
             navigate(book, library.markOpened(book.id))
@@ -117,28 +117,28 @@ class BooksViewModel @JvmOverloads constructor(application: Application,
                 importFromService(Uri.fromFile(file), catalog)
             }
             if (installed != null || entry.local == null) return installed
-            "PC에서 새 패키지를 올리는 중이에요."
+            app.getString(R.string.uploading)
         } catch (error: Exception) {
             // Cleanup can also fail after a successful install. Never offer the superseded version.
             if (entry.local == null || library.books.value.none { it.id == entry.id && it.packageVersion == entry.local.packageVersion })
                 throw error
             if (error is CancellationException) {
-                pendingUpdate.value = entry to "내려받기를 취소했어요."
+                pendingUpdate.value = entry to app.getString(R.string.download_cancelled)
                 throw error
             }
-            error.operationMessage()
+            error.operationMessage(app)
         }
         pendingUpdate.value = entry to reason
         return null
     }
     fun cancelDownload() { if (cloud.transfer.value?.importing == false) operationJob?.cancel() }
-    fun pin(bookId: String, value: Boolean) { operation("보관 설정 저장 중…") { cloud.pin(bookId, value) } }
-    fun storageLimit(bytes: Long) { operation("저장 공간 정리 중…") { cloud.setLimit(bytes); cloud.enforceLimit(::protectedBooks) } }
+    fun pin(bookId: String, value: Boolean) { operation(app.getString(R.string.pin_saving)) { cloud.pin(bookId, value) } }
+    fun storageLimit(bytes: Long) { operation(app.getString(R.string.storage_cleaning)) { cloud.setLimit(bytes); cloud.enforceLimit(::protectedBooks) } }
     private fun operation(label: String, block: suspend () -> Unit) {
         if (busy.value != null) return
         busy.value = label
         operationJob = viewModelScope.launch {
-            try { block() } catch (e: CancellationException) { throw e } catch (e: Exception) { library.reportError(e.operationMessage()) }
+            try { block() } catch (e: CancellationException) { throw e } catch (e: Exception) { library.reportError(e.operationMessage(app)) }
             finally { busy.value = null }
         }
     }
@@ -151,7 +151,7 @@ class BooksViewModel @JvmOverloads constructor(application: Application,
         command(PlaybackService.OPEN_BOOK, args)
     }
     private fun command(action: String, args: Bundle) {
-        val player = controller ?: return library.reportError("플레이어에 연결하는 중이에요.")
+        val player = controller ?: return library.reportError(app.getString(R.string.player_connecting))
         player.sendCustomCommand(SessionCommand(action, Bundle.EMPTY), args)
     }
     fun playSentence(book: Book, uid: String, repeat: Boolean) {
@@ -179,7 +179,7 @@ class BooksViewModel @JvmOverloads constructor(application: Application,
     fun syncNow(message: String? = null, refreshCatalog: Boolean = true) {
         if (!driveEnabled) return
         if (!sync.files.configured() && CloudConnectionNotice.claim())
-            notice.value = "Google Drive에 연결되지 않았어요. 설정에서 로그인하세요."
+            notice.value = app.getString(R.string.drive_signed_out)
         if (message != null && sync.files.configured()) Toast.makeText(app, message, Toast.LENGTH_SHORT).show()
         app.scope.launch { sync.sync() }
         if (refreshCatalog && catalogJob?.isActive != true) catalogJob = app.scope.launch { cloud.refresh() }
@@ -204,7 +204,7 @@ class BooksViewModel @JvmOverloads constructor(application: Application,
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                library.reportError("위치 저장 실패: ${error.message}")
+                library.reportError(app.getString(R.string.position_failed, error.message))
             }
         }
     }
@@ -218,12 +218,12 @@ class BooksViewModel @JvmOverloads constructor(application: Application,
                 if (screen != null) consent(screen) else googleDriveConnected()
             }
             catch (e: CancellationException) { throw e }
-            catch (e: Exception) { library.reportError("Google Drive 로그인 실패: ${e.message}") }
+            catch (e: Exception) { library.reportError(app.getString(R.string.drive_login_failed, e.message)) }
         }
     }
     fun finishGoogleDriveSignIn(data: Intent?) {
         try { requireNotNull(app.googleDrive).completeLogin(data) }
-        catch (e: Exception) { return library.reportError("Google Drive 로그인 실패: ${e.message}") }
+        catch (e: Exception) { return library.reportError(app.getString(R.string.drive_login_failed, e.message)) }
         googleDriveConnected()
     }
     private fun googleDriveConnected() {
@@ -243,12 +243,12 @@ class BooksViewModel @JvmOverloads constructor(application: Application,
     fun applySettings(seekSeconds: Int, textSize: Int, layout: ReaderLayoutSettings) {
         viewModelScope.launch {
             settingsWrites.withLock {
-                runCatching { settings.saveAll(seekSeconds, textSize, layout) }.onFailure { library.reportError(it.message ?: "설정 저장 실패") }
+                runCatching { settings.saveAll(seekSeconds, textSize, layout) }.onFailure { library.reportError(it.message ?: app.getString(R.string.settings_failed)) }
             }
         }
     }
     fun rename(book: Book, title: String) {
-        operation("제목 저장 중…") { library.renameBook(book.id, title) }
+        operation(app.getString(R.string.rename_saving)) { library.renameBook(book.id, title) }
     }
     fun delete(book: Book) { command(PlaybackService.DELETE_BOOK, Bundle().apply { putString("bookId", book.id) }) }
     fun sleep(minutes: Int) { command(PlaybackService.SLEEP, Bundle().apply { putInt("minutes", minutes) }) }
@@ -259,30 +259,30 @@ class BooksViewModel @JvmOverloads constructor(application: Application,
         val chapterId = state.chapterId ?: return
         viewModelScope.launch {
             runCatching { library.bookmark(SavedPosition(bookId, chapterId, state.positionMs, state.speed, library.books.value.single { it.id == bookId }.packageVersion), createdAt) }
-                .onSuccess { notice.value = "북마크를 저장했어요." }
-                .onFailure { library.reportError("북마크 저장 실패: ${it.message}") }
+                .onSuccess { notice.value = app.getString(R.string.bookmark_saved) }
+                .onFailure { library.reportError(app.getString(R.string.bookmark_save_failed, it.message)) }
         }
     }
     fun bookmarkSentence(book: Book, uid: String) {
         viewModelScope.launch {
             runCatching { library.bookmarkSentence(book.id, book.packageVersion, uid) }
-                .onSuccess { notice.value = "북마크를 저장했어요." }
-                .onFailure { library.reportError("북마크 저장 실패: ${it.message}") }
+                .onSuccess { notice.value = app.getString(R.string.bookmark_saved) }
+                .onFailure { library.reportError(app.getString(R.string.bookmark_save_failed, it.message)) }
         }
     }
     fun removeBookmark(book: Book, mark: Bookmark) {
         viewModelScope.launch {
             runCatching { library.removeBookmark(book.id, mark.id) }
-                .onFailure { library.reportError("북마크 삭제 실패: ${it.message}") }
+                .onFailure { library.reportError(app.getString(R.string.bookmark_delete_failed, it.message)) }
         }
     }
     fun visit(book: Book, navigate: (Boolean) -> Unit) {
-        operation("책 여는 중…") { navigate(library.markOpened(book.id)) }
+        operation(app.getString(R.string.opening)) { navigate(library.markOpened(book.id)) }
     }
     private val readingWrites = Mutex()
     private fun showSavedSentence(bookId: String) {
         val book = library.books.value.single { it.id == bookId }
-        val chapter = book.readingChapterId ?: error("저장된 읽기 문장이 이 버전에 없습니다.")
+        val chapter = book.readingChapterId ?: error(app.getString(R.string.reading_unavailable))
         readingJump.value = book.id to chapter
     }
     fun openSentence(book: Book, uid: String) = readPosition(book, uid) { showSavedSentence(book.id) }
@@ -293,20 +293,20 @@ class BooksViewModel @JvmOverloads constructor(application: Application,
                     library.saveReading(book.id, book.packageVersion, uid)
                     saved()
                 }
-            }.onFailure { library.reportError("읽기 위치 저장 실패: ${it.message}") }
+            }.onFailure { library.reportError(app.getString(R.string.reading_save_failed, it.message)) }
         }
     }
     fun saveScrap(book: Book, uid: String, category: ScrapCategory, note: String) {
-        operation("스크랩 저장 중…") {
+        operation(app.getString(R.string.clip_saving)) {
             library.saveScrap(book.id, book.packageVersion, uid, category, note)
-            notice.value = "스크랩했어요."
+            notice.value = app.getString(R.string.clip_saved)
         }
     }
     fun editScrap(book: Book, sentence: Scrap, category: ScrapCategory, note: String) {
-        operation("스크랩 저장 중…") { library.editScrap(book.id, sentence.id, category, note) }
+        operation(app.getString(R.string.clip_saving)) { library.editScrap(book.id, sentence.id, category, note) }
     }
     fun removeScrap(book: Book, sentence: Scrap) {
-        operation("스크랩 삭제 중…") { library.removeScrap(book.id, sentence.id) }
+        operation(app.getString(R.string.clip_deleting)) { library.removeScrap(book.id, sentence.id) }
     }
     override fun onCleared() { MediaController.releaseFuture(controllerFuture); super.onCleared() }
 }

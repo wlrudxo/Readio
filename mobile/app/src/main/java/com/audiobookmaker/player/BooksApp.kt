@@ -1,5 +1,9 @@
 package com.audiobookmaker.player
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -58,7 +62,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.io.File
 import java.io.IOException
-import java.util.Locale
+import java.time.format.FormatStyle
 
 private val Ink: Color @Composable get() = MaterialTheme.colorScheme.onSurface
 private val Paper: Color @Composable get() = MaterialTheme.colorScheme.background
@@ -106,6 +110,7 @@ fun ReadioTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BooksApp(vm: BooksViewModel = viewModel()) {
+    val context = LocalContext.current
     val books by vm.library.books.collectAsStateWithLifecycle()
     val catalog by vm.cloud.catalog.collectAsStateWithLifecycle()
     val transfer by vm.cloud.transfer.collectAsStateWithLifecycle()
@@ -144,8 +149,8 @@ fun BooksApp(vm: BooksViewModel = viewModel()) {
     val packagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), vm::choosePackage)
     val syncStatus by vm.sync.status.collectAsStateWithLifecycle()
     val conflicts by vm.sync.conflicts.collectAsStateWithLifecycle()
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.syncNow("클라우드로부터 동기화…") }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.syncNow("클라우드에 동기화…", refreshCatalog = false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.syncNow(context.getString(R.string.sync_from)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.syncNow(context.getString(R.string.sync_to), refreshCatalog = false) }
     fun pickPackage() = packagePicker.launch(arrayOf("*/*"))
     fun goBack() {
         if (playerSettings) playerSettings = false
@@ -161,11 +166,11 @@ fun BooksApp(vm: BooksViewModel = viewModel()) {
         if (state.bookId != null && (state.bookId != book.id || !book.hasAudio)) vm.closePlayback()
         selectedId = book.id; showPlayer = opened && !readable
         readingChapter = if (readable) book.readingChapterId else null
-        if (readable && readingChapter == null) vm.library.reportError("저장된 읽기 문장이 없습니다. 목차에서 챕터를 선택하세요.")
+        if (readable && readingChapter == null) vm.library.reportError(context.getString(R.string.reading_missing))
     }
     fun selectEntry(entry: ShelfEntry) {
         when (openPackageAction(entry, vm.wifi(), vm.cloud.source.configured())) {
-            OpenPackageAction.ASK_UPDATE -> vm.pendingUpdate.value = entry to "Wi-Fi 인터넷 연결이 없습니다."
+            OpenPackageAction.ASK_UPDATE -> vm.pendingUpdate.value = entry to context.getString(R.string.no_wifi)
             OpenPackageAction.UPDATE -> vm.visitEntry(entry, true, ::navigate)
             else -> vm.visitEntry(entry, false, ::navigate)
         }
@@ -177,7 +182,7 @@ fun BooksApp(vm: BooksViewModel = viewModel()) {
     } }
     LaunchedEffect(syncStatus, cloudStatus) {
         if ((syncStatus == SyncStatus.Disconnected || cloudStatus == SyncStatus.Disconnected) && CloudConnectionNotice.claim())
-            vm.notice.value = "Google Drive 권한이 없습니다. 설정에서 다시 로그인하세요."
+            vm.notice.value = context.getString(R.string.drive_permission)
     }
     LaunchedEffect(notice) { notice?.let { snackbar.showSnackbar(it); vm.notice.value = null } }
     LaunchedEffect(state.bookId, state.readingChapterId) {
@@ -191,30 +196,30 @@ fun BooksApp(vm: BooksViewModel = viewModel()) {
         }
         if (selected != null && readingChapter != null && selected.chapters.none { it.id == readingChapter }) {
             readingChapter = null; showPlayer = false
-            vm.library.reportError("읽던 챕터가 새 패키지에 없습니다. 목차에서 직접 선택하세요.")
+            vm.library.reportError(context.getString(R.string.chapter_missing))
         }
     }
     val bookActions: @Composable () -> Unit = { if (selected != null) Box {
-        IconButton(onClick = { bookMenu = true }, enabled = busy == null) { Icon(Icons.Rounded.MoreVert, "책 관리") }
+        IconButton(onClick = { bookMenu = true }, enabled = busy == null) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.manage_book)) }
         DropdownMenu(expanded = bookMenu, onDismissRequest = { bookMenu = false }) {
-            if (showPlayer || readingChapter != null) DropdownMenuItem(text = { Text("책 정보") },
+            if (showPlayer || readingChapter != null) DropdownMenuItem(text = { Text(stringResource(R.string.book_info)) },
                 leadingIcon = { Icon(Icons.Rounded.Info, null) }, onClick = {
                 bookMenu = false; readingChapter = null; showPlayer = false
             })
-            DropdownMenuItem(text = { Text("스크랩") }, leadingIcon = { Icon(Icons.Rounded.CollectionsBookmark, null) }, onClick = {
+            DropdownMenuItem(text = { Text(stringResource(R.string.clips)) }, leadingIcon = { Icon(Icons.Rounded.CollectionsBookmark, null) }, onClick = {
                 bookMenu = false; showScraps = true
             })
-            DropdownMenuItem(text = { Text("패키지 가져오기") }, enabled = connected, onClick = {
+            DropdownMenuItem(text = { Text(stringResource(R.string.import_package)) }, enabled = connected, onClick = {
                 bookMenu = false; pickPackage()
             })
-            DropdownMenuItem(text = { Text("제목 변경") }, onClick = { bookMenu = false; renameBook = selected })
-            if (vm.driveEnabled) DropdownMenuItem(text = { Text(if (selected.id in pins) "기기에 보관 해제" else "기기에 보관") },
+            DropdownMenuItem(text = { Text(stringResource(R.string.rename)) }, onClick = { bookMenu = false; renameBook = selected })
+            if (vm.driveEnabled) DropdownMenuItem(text = { Text(if (selected.id in pins) stringResource(R.string.unpin) else stringResource(R.string.pin)) },
                 onClick = { bookMenu = false; vm.pin(selected.id, selected.id !in pins) })
             entries.singleOrNull { it.id == selected.id && it.updateAvailable }?.let { entry ->
-                DropdownMenuItem(text = { Text("새 패키지 받기 · v${entry.cloud!!.version}") },
+                DropdownMenuItem(text = { Text(stringResource(R.string.get_update, entry.cloud!!.version)) },
                     onClick = { bookMenu = false; selectEntry(entry) })
             }
-            DropdownMenuItem(text = { Text("이 기기에서 지우기") }, onClick = { bookMenu = false; deleteBook = selected }, enabled = connected)
+            DropdownMenuItem(text = { Text(stringResource(R.string.remove_local)) }, onClick = { bookMenu = false; deleteBook = selected }, enabled = connected)
         }
     } }
     val readerLayout by vm.settings.readerLayout.collectAsStateWithLifecycle()
@@ -226,13 +231,13 @@ fun BooksApp(vm: BooksViewModel = viewModel()) {
         topBar = {
             if (!pageReading) Column {
             TopAppBar(title = {
-                if (settingsPage != null) Text(settingsPage.title, fontWeight = FontWeight.Bold)
+                if (settingsPage != null) Text(stringResource(settingsPage.title), fontWeight = FontWeight.Bold)
                 else Column {
-                    Text(selected?.title ?: "Readio", fontWeight = FontWeight.Bold, maxLines = 1,
+                    Text(selected?.title ?: stringResource(R.string.app_name), fontWeight = FontWeight.Bold, maxLines = 1,
                         overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("viewer-title"))
                     if (selected != null && (showPlayer || readingChapter != null)) {
                         val chapterId = readingChapter ?: if (state.hasQueueFor(selected.id)) state.chapterId else selected.chapterId
-                        Text(selected.chapters.find { it.id == chapterId }?.title ?: "챕터 정보를 확인하세요",
+                        Text(selected.chapters.find { it.id == chapterId }?.title ?: stringResource(R.string.check_chapter),
                             style = MaterialTheme.typography.bodySmall, color = Muted, maxLines = 1,
                             overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("viewer-chapter"))
                     }
@@ -241,15 +246,15 @@ fun BooksApp(vm: BooksViewModel = viewModel()) {
                 navigationIcon = {
                     if (selected != null || settingsPage != null) IconButton(enabled = busy == null, onClick = {
                         goBack()
-                    }) { Icon(Icons.Rounded.ArrowBack, "뒤로") }
+                    }) { Icon(Icons.Rounded.ArrowBack, stringResource(R.string.back)) }
                 },
                 actions = {
                     if (settingsPage != null) return@TopAppBar
                     if (selected == null) {
-                        IconButton(enabled = busy == null && connected, onClick = { pickPackage() }) { Icon(Icons.Rounded.Add, "패키지 가져오기") }
-                        IconButton(enabled = busy == null, onClick = { appSettings = true }) { Icon(Icons.Rounded.Settings, "설정") }
+                        IconButton(enabled = busy == null && connected, onClick = { pickPackage() }) { Icon(Icons.Rounded.Add, stringResource(R.string.import_package)) }
+                        IconButton(enabled = busy == null, onClick = { appSettings = true }) { Icon(Icons.Rounded.Settings, stringResource(R.string.settings)) }
                     }
-                    if (selected != null) IconButton(enabled = busy == null, onClick = { playerSettings = true }) { Icon(Icons.Rounded.Tune, "플레이어 설정") }
+                    if (selected != null) IconButton(enabled = busy == null, onClick = { playerSettings = true }) { Icon(Icons.Rounded.Tune, stringResource(R.string.player_settings)) }
                     bookActions()
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Paper))
@@ -257,20 +262,20 @@ fun BooksApp(vm: BooksViewModel = viewModel()) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp).testTag("sync-progress"),
                         verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-                        Text("동기화 중…", Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelMedium, color = Muted)
+                        Text(stringResource(R.string.syncing), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelMedium, color = Muted)
                     }
                 }
                 ((cloudStatus as? SyncStatus.Failed) ?: (syncStatus as? SyncStatus.Failed))?.let { failed ->
-                    Text("동기화 실패 · ${failed.message}", Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
+                    Text(stringResource(R.string.sync_failed, failed.message), Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
                         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error, maxLines = 2)
                 }
                 if (state.sleepRemainingMs != null || state.sleepAtChapterEnd) {
                     Surface(color = MaterialTheme.colorScheme.primaryContainer) {
                         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp).testTag("sleep-countdown"), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.Bedtime, null, Modifier.size(18.dp))
-                            Text("슬립 타이머 · " + (state.sleepRemainingMs?.let { formatTime(((it + 999) / 1000) * 1000) } ?: "챕터 끝"),
+                            Text(stringResource(R.string.sleep_status, state.sleepRemainingMs?.let { formatTime(((it + 999) / 1000) * 1000) } ?: stringResource(R.string.chapter_end)),
                                 Modifier.weight(1f).padding(horizontal = 8.dp), fontWeight = FontWeight.SemiBold)
-                            IconButton(onClick = { vm.sleep(0) }, enabled = connected) { Icon(Icons.Rounded.Close, "슬립 타이머 해제") }
+                            IconButton(onClick = { vm.sleep(0) }, enabled = connected) { Icon(Icons.Rounded.Close, stringResource(R.string.sleep_cancel)) }
                         }
                     }
                 }
@@ -284,11 +289,11 @@ fun BooksApp(vm: BooksViewModel = viewModel()) {
                         Icon(Icons.Rounded.Headphones, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(8.dp))
                         Column(Modifier.weight(1f)) {
                             Text(currentBook.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
-                            Text("${formatTime(state.positionMs)} · ${if (state.isPlaying) "듣는 중" else "일시 정지"}", color = Muted, style = MaterialTheme.typography.bodySmall)
+                            Text(formatTime(state.positionMs) + " · " + if (state.isPlaying) stringResource(R.string.listening) else stringResource(R.string.pause), color = Muted, style = MaterialTheme.typography.bodySmall)
                         }
                         FilledIconButton(onClick = vm::toggle, shape = RoundedCornerShape(14.dp), modifier = Modifier.size(48.dp)) {
                             Icon(if (state.isPlaying && state.repeatingUid == null) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                if (state.repeatingUid != null) "반복 해제하고 계속 재생" else if (state.isPlaying) "일시 정지" else "재생")
+                                if (state.repeatingUid != null) stringResource(R.string.resume_normal) else if (state.isPlaying) stringResource(R.string.pause) else stringResource(R.string.play))
                         }
                     }
                 }
@@ -302,9 +307,9 @@ fun BooksApp(vm: BooksViewModel = viewModel()) {
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     CircularProgressIndicator(Modifier.size(28.dp))
-                    Text("책장 불러오는 중…", color = Muted)
+                    Text(stringResource(R.string.shelf_loading), color = Muted)
                 }
-                loadState == LibraryLoadState.FAILED -> Text("책장을 불러오지 못했습니다", Modifier.align(Alignment.Center), color = Muted)
+                loadState == LibraryLoadState.FAILED -> Text(stringResource(R.string.shelf_failed), Modifier.align(Alignment.Center), color = Muted)
                 settingsPage == SettingsPage.PLAYER -> PlayerSettingsScreen(vm)
                 settingsPage == SettingsPage.APP -> AppSettingsScreen(vm) { playerSettings = true }
                 pageReading -> key(readerRevision, selected!!.id) {
@@ -319,7 +324,7 @@ fun BooksApp(vm: BooksViewModel = viewModel()) {
                 showPlayer && selected != null -> PlayerScreen(selected, state, vm, connected) { showBookmarks = true }
                 selected != null -> DetailScreen(selected, vm, connected, { showBookmarks = true }, {
                     if (selected.readingChapterId != null) readingChapter = selected.readingChapterId
-                    else vm.library.reportError("저장된 읽기 문장이 없습니다. 목차에서 챕터를 선택하세요.")
+                    else vm.library.reportError(context.getString(R.string.reading_missing))
                 }) { chapter, position ->
                     vm.open(selected, chapter, position); showPlayer = true
                 }
@@ -334,10 +339,10 @@ fun BooksApp(vm: BooksViewModel = viewModel()) {
                 Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (transfer != null) {
                         val active = transfer!!
-                        Text(if (active.importing) "패키지 확인 중…" else "내려받는 중 · ${byteLabel(active.bytes)} / ${byteLabel(active.total)}")
+                        Text(if (active.importing) stringResource(R.string.package_checking) else stringResource(R.string.download_progress, byteLabel(active.bytes), byteLabel(active.total)))
                         LinearProgressIndicator(progress = { if (active.total == 0L) 0f else active.bytes.toFloat() / active.total },
                             modifier = Modifier.testTag("cloud-download-progress"))
-                        if (!active.importing) TextButton(onClick = vm::cancelDownload) { Text("내려받기 취소") }
+                        if (!active.importing) TextButton(onClick = vm::cancelDownload) { Text(stringResource(R.string.download_cancel)) }
                     } else Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(Modifier.size(24.dp)); Spacer(Modifier.width(16.dp)); Text(busy!!)
                     }
@@ -346,19 +351,19 @@ fun BooksApp(vm: BooksViewModel = viewModel()) {
         }
     }
     pendingUpdate?.let { (entry, reason) ->
-        AlertDialog(onDismissRequest = { vm.pendingUpdate.value = null }, title = { Text("새 패키지가 있어요") },
-            text = { Text("$reason\n\nv${entry.cloud!!.version} · ${byteLabel(entry.cloud.packageBytes)}를 받을까요?") },
-            confirmButton = { TextButton(onClick = { vm.pendingUpdate.value = null; vm.visitEntry(entry, true, ::navigate) }) { Text("내려받기") } },
-            dismissButton = { TextButton(onClick = { vm.pendingUpdate.value = null; vm.visitEntry(entry, false, ::navigate) }) { Text("기존 책 열기") } })
+        AlertDialog(onDismissRequest = { vm.pendingUpdate.value = null }, title = { Text(stringResource(R.string.update_available)) },
+            text = { Text(stringResource(R.string.update_prompt, reason, entry.cloud!!.version, byteLabel(entry.cloud.packageBytes))) },
+            confirmButton = { TextButton(onClick = { vm.pendingUpdate.value = null; vm.visitEntry(entry, true, ::navigate) }) { Text(stringResource(R.string.download)) } },
+            dismissButton = { TextButton(onClick = { vm.pendingUpdate.value = null; vm.visitEntry(entry, false, ::navigate) }) { Text(stringResource(R.string.open_existing)) } })
     }
-    if (error != null) AlertDialog(onDismissRequest = { vm.library.reportError(null) }, title = { Text("확인이 필요해요") },
-        text = { Text(error!!) }, confirmButton = { TextButton(onClick = { vm.library.reportError(null) }) { Text("확인") } })
+    if (error != null) AlertDialog(onDismissRequest = { vm.library.reportError(null) }, title = { Text(stringResource(R.string.error_title)) },
+        text = { Text(error!!) }, confirmButton = { TextButton(onClick = { vm.library.reportError(null) }) { Text(stringResource(R.string.confirm)) } })
     // Asked only inside the book it concerns, so other books on the shelf stay usable.
     conflicts.firstOrNull { it.bookId == selectedId }?.let { conflict ->
-        AlertDialog(onDismissRequest = {}, title = { Text(if (conflict.record.kind == "reading") "읽기 위치 선택" else "재생 위치 선택") },
+        AlertDialog(onDismissRequest = {}, title = { Text(if (conflict.record.kind == "reading") stringResource(R.string.choose_reading) else stringResource(R.string.choose_playback)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("현재 기기" to conflict.here, "클라우드" to conflict.there).forEach { (label, value) ->
+                    listOf(stringResource(R.string.this_device) to conflict.here, stringResource(R.string.cloud) to conflict.there).forEach { (label, value) ->
                         Row(Modifier.fillMaxWidth()) {
                             Text(label, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
                             Text(value, color = Muted)
@@ -366,8 +371,8 @@ fun BooksApp(vm: BooksViewModel = viewModel()) {
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { vm.choosePosition(conflict, keepLocal = false) }, Modifier.testTag("position-move")) { Text("클라우드 위치로") } },
-            dismissButton = { TextButton(onClick = { vm.choosePosition(conflict, keepLocal = true) }, Modifier.testTag("position-keep")) { Text("현재 기기 유지") } })
+            confirmButton = { TextButton(onClick = { vm.choosePosition(conflict, keepLocal = false) }, Modifier.testTag("position-move")) { Text(stringResource(R.string.use_cloud)) } },
+            dismissButton = { TextButton(onClick = { vm.choosePosition(conflict, keepLocal = true) }, Modifier.testTag("position-keep")) { Text(stringResource(R.string.use_local)) } })
     }
     if (showBookmarks && selected != null) BookmarkHistorySheet(selected, connected,
         dismiss = { showBookmarks = false },
@@ -389,21 +394,22 @@ fun BooksApp(vm: BooksViewModel = viewModel()) {
     }
     renameBook?.let { book ->
         var title by remember(book.id) { mutableStateOf(book.title) }
-        AlertDialog(onDismissRequest = { renameBook = null }, title = { Text("제목 변경") }, text = {
-            OutlinedTextField(title, { title = it }, label = { Text("책 제목") }, singleLine = true, modifier = Modifier.testTag("rename-title"))
-        }, confirmButton = { TextButton(enabled = title.isNotBlank() && title.trim().length <= 200, onClick = { vm.rename(book, title); renameBook = null }) { Text("저장") } },
-            dismissButton = { TextButton(onClick = { renameBook = null }) { Text("취소") } })
+        AlertDialog(onDismissRequest = { renameBook = null }, title = { Text(stringResource(R.string.rename)) }, text = {
+            OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.book_title)) }, singleLine = true, modifier = Modifier.testTag("rename-title"))
+        }, confirmButton = { TextButton(enabled = title.isNotBlank() && title.trim().length <= 200, onClick = { vm.rename(book, title); renameBook = null }) { Text(stringResource(R.string.save)) } },
+            dismissButton = { TextButton(onClick = { renameBook = null }) { Text(stringResource(R.string.cancel)) } })
     }
     deleteBook?.let { book ->
-        AlertDialog(onDismissRequest = { deleteBook = null }, title = { Text("이 기기에서 지우기") },
-            text = { Text("『${book.title}』의 이 기기 복사본을 삭제합니다. 읽던 위치·듣던 위치·북마크·스크랩과 원본 파일은 유지되어 다시 가져오면 복원됩니다.") },
-            confirmButton = { TextButton(onClick = { vm.delete(book); deleteBook = null }) { Text("삭제", color = MaterialTheme.colorScheme.error) } },
-            dismissButton = { TextButton(onClick = { deleteBook = null }) { Text("취소") } })
+        AlertDialog(onDismissRequest = { deleteBook = null }, title = { Text(stringResource(R.string.remove_local)) },
+            text = { Text(stringResource(R.string.remove_prompt, book.title)) },
+            confirmButton = { TextButton(onClick = { vm.delete(book); deleteBook = null }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton(onClick = { deleteBook = null }) { Text(stringResource(R.string.cancel)) } })
     }
 }
 
 @Composable
 private fun DetailScreen(book: Book, vm: BooksViewModel, connected: Boolean, bookmarks: () -> Unit, read: () -> Unit, play: (String?, Long?) -> Unit) {
+    val context = LocalContext.current
     val installed by produceState<Long?>(null, book.id, book.packageVersion) {
         value = vm.library.packageSizes(book.id)[book.id]
     }
@@ -415,7 +421,7 @@ private fun DetailScreen(book: Book, vm: BooksViewModel, connected: Boolean, boo
                 bookNoteLines(vm.library.packageAsset(book, file).readText(Charsets.UTF_8))
             }
         } catch (error: IOException) {
-            vm.library.reportError("노트를 읽지 못했습니다. ${error.message}")
+            vm.library.reportError(context.getString(R.string.notes_error, error.message))
         }
     }
     LazyColumn(contentPadding = PaddingValues(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -423,49 +429,51 @@ private fun DetailScreen(book: Book, vm: BooksViewModel, connected: Boolean, boo
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Cover(book, vm.library, Modifier.size(72.dp, 100.dp)); Spacer(Modifier.width(20.dp))
                 Column(Modifier.weight(1f)) { Text(book.title, fontSize = 22.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.height(8.dp))
-                    Text("${book.chapters.size}개 챕터\n" + (if (book.hasAudio) formatTime(book.durationMs) else "${book.characterCount}자"), color = Muted, style = MaterialTheme.typography.bodyMedium)
-                    installed?.let { Text("설치 크기 ${byteLabel(it)}", color = Muted, style = MaterialTheme.typography.bodyMedium) }
+                    Text(book.summary("\n"), color = Muted, style = MaterialTheme.typography.bodyMedium)
+                    installed?.let { Text(stringResource(R.string.installed_size, byteLabel(it)), color = Muted, style = MaterialTheme.typography.bodyMedium) }
                 }
             }
             Spacer(Modifier.height(24.dp))
             if (book.hasAudio) Button(onClick = { play(null, null) }, enabled = connected && book.positionError == null, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                Icon(Icons.Rounded.PlayArrow, null); Spacer(Modifier.width(8.dp)); Text(if (book.lastPlayed > 0) "이어듣기" else "듣기 시작")
+                Icon(Icons.Rounded.PlayArrow, null); Spacer(Modifier.width(8.dp)); Text(if (book.lastPlayed > 0) stringResource(R.string.listen_resume) else stringResource(R.string.listen_start))
             }
-            OutlinedButton(onClick = read, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("본문 읽기") }
-            book.positionError?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 12.dp)) }
+            OutlinedButton(onClick = read, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(stringResource(R.string.read_text)) }
+            book.positionError?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 12.dp)) }
         }
         if (!book.description.isNullOrBlank()) {
-            item { Text("소개", fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+            item { Text(stringResource(R.string.description), fontSize = 20.sp, fontWeight = FontWeight.Bold) }
             item { Text(book.description, style = MaterialTheme.typography.bodyMedium) }
         }
         if (notes.isNotEmpty()) {
-            item { Text("노트", fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+            item { Text(stringResource(R.string.notes), fontSize = 20.sp, fontWeight = FontWeight.Bold) }
             items(notes) { Text(it, style = MaterialTheme.typography.bodyMedium) }
         }
-        item { Text("목차", fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+        item { Text(stringResource(R.string.contents), fontSize = 20.sp, fontWeight = FontWeight.Bold) }
         itemsIndexed(book.chapters, key = { _, it -> it.id }) { index, chapter ->
             Surface(onClick = { play(chapter.id, 0) }, enabled = connected, shape = RoundedCornerShape(12.dp),
                 color = if (chapter.id == book.chapterId && book.lastPlayed > 0) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("%02d".format(index + 1), color = MaterialTheme.colorScheme.primary, modifier = Modifier.width(36.dp))
                     Text(chapter.title, Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(if (chapter.audio != null) formatTime(chapter.durationMs) else "읽기", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 8.dp))
+                    Text(if (chapter.audio != null) formatTime(chapter.durationMs) else stringResource(R.string.read), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 8.dp))
                 }
             }
         }
         item {
             TextButton(onClick = bookmarks, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Rounded.Bookmarks, null)
-                Text("북마크 기록 · ${book.bookmarks.size}", Modifier.padding(start = 8.dp))
+                Text(stringResource(R.string.bookmark_history_count, book.bookmarks.size), Modifier.padding(start = 8.dp))
             }
         }
     }
 }
 
+@Composable
 internal fun bookmarkTimestamp(createdAt: Long?): String = createdAt?.let {
-    DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm", Locale.KOREA)
+    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+        .withLocale(LocalConfiguration.current.locales[0])
         .withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(it))
-} ?: "저장 시각 없음"
+} ?: stringResource(R.string.time_unknown)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -475,12 +483,12 @@ private fun BookmarkHistorySheet(book: Book, connected: Boolean, dismiss: () -> 
         containerColor = MaterialTheme.colorScheme.surface) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("북마크 기록 · ${book.bookmarks.size}", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                IconButton(onClick = dismiss) { Icon(Icons.Rounded.Close, "북마크 기록 닫기") }
+                Text(stringResource(R.string.bookmark_history_count, book.bookmarks.size), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                IconButton(onClick = dismiss) { Icon(Icons.Rounded.Close, stringResource(R.string.bookmark_history_close)) }
             }
             Text(book.title, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 12.dp))
             if (book.bookmarks.isEmpty()) {
-                Text("저장된 북마크가 없습니다", color = Muted, modifier = Modifier.padding(vertical = 32.dp))
+                Text(stringResource(R.string.bookmarks_empty), color = Muted, modifier = Modifier.padding(vertical = 32.dp))
             } else LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).testTag("bookmark-history"), contentPadding = PaddingValues(bottom = 24.dp)) {
                 items(book.bookmarks.asReversed(), key = { it.id }) { mark ->
                     val chapter = book.chapters.find { it.id == mark.chapterId }
@@ -490,14 +498,14 @@ private fun BookmarkHistorySheet(book: Book, connected: Boolean, dismiss: () -> 
                             .padding(vertical = 16.dp, horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(bookmarkTimestamp(mark.createdAt), color = Muted, style = MaterialTheme.typography.bodySmall)
                             Text(chapter?.title ?: mark.label, fontWeight = FontWeight.SemiBold)
-                            if (!mark.resolved) Text("이 버전에서 연결되지 않는 문장", color = MaterialTheme.colorScheme.error)
+                            if (!mark.resolved) Text(stringResource(R.string.bookmark_unresolved), color = MaterialTheme.colorScheme.error)
                             else if (chapter?.audio != null) Text(formatTime(mark.positionMs), color = MaterialTheme.colorScheme.primary,
                                 style = MaterialTheme.typography.bodyMedium)
                             else Text(chapter!!.segments.single { it.uid == mark.anchor.uid }.text,
                                 maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                         IconButton(onClick = { remove(mark) }, modifier = Modifier.testTag("remove-bookmark-${mark.id}")) {
-                            Icon(Icons.Rounded.DeleteOutline, "북마크 삭제", tint = Muted)
+                            Icon(Icons.Rounded.DeleteOutline, stringResource(R.string.bookmark_delete), tint = Muted)
                         }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -552,26 +560,26 @@ private fun PlayerScreen(book: Book, state: PlaybackSnapshot, vm: BooksViewModel
                     color = Muted, style = MaterialTheme.typography.labelMedium, maxLines = 1, modifier = Modifier.testTag("book-remaining"))
             }
         }
-        book.positionError?.let { Text(it, modifier = Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-        if (active && state.repeatingUid != null) Text("문장 반복 중 · ▶ 누르면 해제", color = MaterialTheme.colorScheme.primary,
+        book.positionError?.let { Text(stringResource(it), modifier = Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+        if (active && state.repeatingUid != null) Text(stringResource(R.string.repeating), color = MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.labelMedium, modifier = Modifier.testTag("sentence-repeat"))
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { vm.stepSentence(book, false) }, enabled = active && connected) { Icon(Icons.Rounded.SkipPrevious, "이전 문장") }
+            IconButton(onClick = { vm.stepSentence(book, false) }, enabled = active && connected) { Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.sentence_previous)) }
             SeekButton(seekSeconds, false, active && connected, vm::back)
             FilledIconButton(onClick = { if (active) vm.toggle() else vm.open(book) }, enabled = connected && book.positionError == null,
                 shape = RoundedCornerShape(18.dp), modifier = Modifier.size(56.dp)) {
                 Icon(if (active && state.isPlaying && state.repeatingUid == null) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    if (active && state.repeatingUid != null) "반복 해제하고 계속 재생" else if (active && state.isPlaying) "일시 정지" else "재생", Modifier.size(30.dp))
+                    if (active && state.repeatingUid != null) stringResource(R.string.resume_normal) else if (active && state.isPlaying) stringResource(R.string.pause) else stringResource(R.string.play), Modifier.size(30.dp))
             }
             SeekButton(seekSeconds, true, active && connected, vm::forward)
-            IconButton(onClick = { vm.stepSentence(book, true) }, enabled = active && connected) { Icon(Icons.Rounded.SkipNext, "다음 문장") }
+            IconButton(onClick = { vm.stepSentence(book, true) }, enabled = active && connected) { Icon(Icons.Rounded.SkipNext, stringResource(R.string.sentence_next)) }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
-            PlayerAction(Icons.Rounded.FormatListBulleted, "목차", true) { chapterMenu = true }
-            PlayerAction(Icons.Rounded.Speed, "배속", active, value = "${if (active) state.speed else book.speed}×") { speedMenu = true }
-            PlayerAction(Icons.Rounded.Bedtime, "타이머", active) { timerMenu = true }
-            PlayerAction(Icons.Rounded.BookmarkAdd, "북마크", active, onClick = vm::bookmark)
-            PlayerAction(Icons.Rounded.Bookmarks, "북마크 기록", true, onClick = bookmarks)
+            PlayerAction(Icons.Rounded.FormatListBulleted, stringResource(R.string.contents), true) { chapterMenu = true }
+            PlayerAction(Icons.Rounded.Speed, stringResource(R.string.speed), active, value = "${if (active) state.speed else book.speed}×") { speedMenu = true }
+            PlayerAction(Icons.Rounded.Bedtime, stringResource(R.string.timer), active) { timerMenu = true }
+            PlayerAction(Icons.Rounded.BookmarkAdd, stringResource(R.string.bookmark), active, onClick = vm::bookmark)
+            PlayerAction(Icons.Rounded.Bookmarks, stringResource(R.string.bookmark_history), true, onClick = bookmarks)
         }
     }
     actionUid?.let { uid ->
@@ -580,15 +588,16 @@ private fun PlayerScreen(book: Book, state: PlaybackSnapshot, vm: BooksViewModel
     }
     if (speedMenu) SpeedSheet(state.speed, vm::speed) { speedMenu = false }
     if (timerMenu) SleepSheet(state, vm::sleep) { timerMenu = false }
-    if (chapterMenu) ChapterSheet(book, chapter?.id, if (active && state.isPlaying) "듣는 중" else "여기까지 들음", { chapterMenu = false }) {
+    if (chapterMenu) ChapterSheet(book, chapter?.id, if (active && state.isPlaying) stringResource(R.string.listening) else stringResource(R.string.listened_here), { chapterMenu = false }) {
         vm.open(book, it, 0)
     }
 }
 
 @Composable
 private fun SeekButton(seconds: Int, forward: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val description = pluralStringResource(if (forward) R.plurals.seek_forward else R.plurals.seek_back, seconds, seconds)
     IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(56.dp).clearAndSetSemantics {
-        contentDescription = "${seconds}초 ${if (forward) "앞으로" else "뒤로"}"
+        contentDescription = description
     }) {
         Box(contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.Replay, null, Modifier.size(48.dp).graphicsLayer { scaleX = if (forward) -1f else 1f })
@@ -607,12 +616,13 @@ private fun TranscriptPane(bookId: String, chapterId: String?, positionMs: Long?
     scrapped: Set<String>, assetFile: (String) -> File, modifier: Modifier,
     selectedUid: String? = null, select: ((String?) -> Unit)? = null,
     readingUid: String? = null, onReading: ((String) -> Unit)? = null, longPress: (String) -> Unit) {
+    val context = LocalContext.current
     val content by produceState(ScriptContent(), bookId, chapterId, layout.illustrations) {
         value = try {
-            requireNotNull(chapterId) { "스크립트 챕터 ID 누락" }
+            requireNotNull(chapterId) { context.getString(R.string.script_chapter_missing) }
             ScriptContent(library.chapterScript(bookId, chapterId, layout.illustrations), loading = false)
         } catch (e: CancellationException) { throw e }
-        catch (e: Exception) { ScriptContent(loading = false, error = "스크립트 오류: ${e.message}") }
+        catch (e: Exception) { ScriptContent(loading = false, error = context.getString(R.string.script_error, e.displayMessage(context))) }
     }
     val listState = rememberLazyListState()
     val initialReadingUid = remember(bookId, chapterId) { readingUid }
@@ -651,7 +661,7 @@ private fun TranscriptPane(bookId: String, chapterId: String?, positionMs: Long?
         when {
             content.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             content.error != null -> Box(Modifier.fillMaxSize().padding(20.dp), contentAlignment = Alignment.Center) { Text(content.error!!, color = MaterialTheme.colorScheme.error) }
-            content.script.items.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("본문 없음", color = palette?.muted ?: Muted) }
+            content.script.items.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(stringResource(R.string.no_text), color = palette?.muted ?: Muted) }
             else -> LazyColumn(Modifier.fillMaxSize().testTag("transcript"), state = listState,
                 contentPadding = PaddingValues(top = top, bottom = bottom), verticalArrangement = Arrangement.spacedBy(layout.segmentSpacing.dp)) {
                 itemsIndexed(content.script.items, key = { position, item ->
@@ -668,7 +678,7 @@ private fun TranscriptPane(bookId: String, chapterId: String?, positionMs: Long?
                         color = palette?.ink ?: if (index == activeIndex) Ink else Muted,
                         underline = if (cue.segmentUid in scrapped) scrapLine else null,
                         modifier = Modifier.fillMaxWidth()
-                            .combinedClickable(onLongClickLabel = "문장 메뉴", onLongClick = { longPress(cue.segmentUid) },
+                            .combinedClickable(onLongClickLabel = stringResource(R.string.sentence_menu), onLongClick = { longPress(cue.segmentUid) },
                                 onClick = { select?.invoke(if (cue.segmentUid == selectedUid) null else cue.segmentUid) })
                             .semantics { selected = cue.segmentUid == selectedUid }
                             .background(if (cue.segmentUid == selectedUid) selection else Color.Transparent)
@@ -707,14 +717,14 @@ private fun ReaderScreen(book: Book, chapterId: String, vm: BooksViewModel, sele
                 selectedUid = actionUid, readingUid = book.readingUid, onReading = { vm.readPosition(book, it) }, longPress = { actionUid = it })
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = { select(book.chapters[index - 1].id) }, enabled = index > 0) { Text("이전 챕터") }
+            TextButton(onClick = { select(book.chapters[index - 1].id) }, enabled = index > 0) { Text(stringResource(R.string.chapter_previous)) }
             TextButton(onClick = { chapterMenu = true }) {
-                Icon(Icons.Rounded.FormatListBulleted, null, Modifier.size(18.dp)); Text("목차", Modifier.padding(start = 6.dp))
+                Icon(Icons.Rounded.FormatListBulleted, null, Modifier.size(18.dp)); Text(stringResource(R.string.contents), Modifier.padding(start = 6.dp))
             }
-            TextButton(onClick = { select(book.chapters[index + 1].id) }, enabled = index < book.chapters.lastIndex) { Text("다음 챕터") }
+            TextButton(onClick = { select(book.chapters[index + 1].id) }, enabled = index < book.chapters.lastIndex) { Text(stringResource(R.string.chapter_next)) }
         }
     }
-    if (chapterMenu) ChapterSheet(book, chapterId, "읽는 중", { chapterMenu = false }, select)
+    if (chapterMenu) ChapterSheet(book, chapterId, stringResource(R.string.reading), { chapterMenu = false }, select)
     actionUid?.let { uid ->
         SentenceActions(book, book.chapters[index].segments.single { it.uid == uid }, vm,
             dismiss = { actionUid = null }, played = played)

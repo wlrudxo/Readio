@@ -161,7 +161,7 @@ class PackageLibraryTest {
         val other = remote.copy(value = JSONObject().put("segment_uid", "seg_first-0").put("offset_ms", 0),
             updatedAt = nowStamp(remote.updatedAt))
         val conflict = repo.mergeRecords(listOf(other)).single()
-        assertTrue(conflict.here.contains("재생할 수 없는") && conflict.there.contains("재생할 수 없는"))
+        assertTrue(conflict.here.contains(context.getString(R.string.unplayable)) && conflict.there.contains(context.getString(R.string.unplayable)))
         assertNotNull(repo.importPackage(fixture(2, chapterCount = 2, change = { reading(it, setOf(0)) })).positionError)
         val audio = repo.importPackage(fixture(3, chapterCount = 2))
         assertNull(audio.positionError)
@@ -410,8 +410,8 @@ class PackageLibraryTest {
         val newest = remote("seg_first-0", 200, "2999-01-02T00:00:00.000000+00:00")
         val conflict = repo.mergeRecords(listOf(older, newest)).single()
         assertEquals(newest, conflict.record)
-        assertEquals("65.0% · 세그먼트 2", conflict.here)
-        assertEquals("10.0% · 세그먼트 1", conflict.there)
+        assertEquals(context.getString(R.string.segment_position, 65.0, 2), conflict.here)
+        assertEquals(context.getString(R.string.segment_position, 10.0, 1), conflict.there)
         assertEquals(1300L, repo.books.value.single().positionMs)
         // Same sentence, later offset: nothing to choose.
         assertTrue(repo.mergeRecords(listOf(remote("seg_second-0", 500, "2999-01-01T00:00:00.000000+00:00"))).isEmpty())
@@ -464,7 +464,7 @@ class PackageLibraryTest {
             override fun peersMerged() { merged++ }
             override fun writeOwn(text: String) = own.writeText(text)
         }
-        val sync = ListeningSync(repo, preferences, files)
+        val sync = ListeningSync(context.resources, repo, preferences, files)
         sync.sync()
         assertTrue(sync.status.value is SyncStatus.Done)
         assertEquals(1, merged)

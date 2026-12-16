@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from "../i18n";
 import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import ViewerDocumentPane from "../components/viewer/ViewerDocumentPane.vue";
@@ -58,7 +59,7 @@ const viewerDisplayTitle = computed(() =>
   book.value?.metadata?.title
   ?? book.value?.metadata?.metadata_lookup?.selected?.title
   ?? book.value?.title
-  ?? "뷰어",
+  ?? t("viewer.reader"),
 );
 const positionLog = createViewerPositionLogger(() => ({
   bookId: bookId.value,
@@ -153,6 +154,14 @@ const {
     await invalidateDocumentCache();
   },
 });
+// Only the synthetic lead-in has an app-provided title. Keep authored chapter names verbatim.
+const displayedRanges = computed(() => {
+  const lead = sidebarChapters.value.find(chapter => chapter.source === "unlisted_body");
+  if (!lead?.chapter_uid) return chapterRanges.value;
+  return chapterRanges.value.map(range => range.chapter_uid === lead.chapter_uid
+    ? { ...range, chapter_title: lead.title } : range);
+});
+
 const { savingSpeakerLabel: savingContextSpeaker, applySpeakerLabel } = useViewerSpeakerLabelCommand({
   bookId,
   toastStore,
@@ -246,7 +255,7 @@ const playbackPosition = computed(() => {
   if (segmentNo === null) {
     return {
       segmentNo: null,
-      chapterTitle: effectiveSelectedChapter.value?.title || viewerDisplayTitle.value || "본문",
+      chapterTitle: effectiveSelectedChapter.value?.title || viewerDisplayTitle.value || t("packageExport.text"),
       chapterPercentLabel: "-",
       documentPercentLabel: "-",
     };
@@ -513,7 +522,7 @@ watch(
 
     <div v-if="readingRestoreError" class="flex items-center justify-center gap-4 bg-warning-soft px-4 py-2 text-xs text-warning">
       {{ readingRestoreError }}
-      <button class="underline" @click="acceptCurrentReadingPosition">현재 위치부터 새로 기록</button>
+      <button class="underline" @click="acceptCurrentReadingPosition">{{ t("viewer.recordFromHere") }}</button>
     </div>
     <ViewerSearchBar
       :open="isSearchOpen"
@@ -605,7 +614,7 @@ watch(
         :loading-tts-segment="loadingStatusIndex || loadingSelectedSegmentDetail"
         :selected-tts-segment="selectedTtsSegment"
         :tts-segments="statusIndexSegments"
-        :chapter-ranges="chapterRanges"
+        :chapter-ranges="displayedRanges"
         :audio-summary="audioSummary"
         :loading-status-index="loadingStatusIndex"
         :status-index-error="statusIndexError"

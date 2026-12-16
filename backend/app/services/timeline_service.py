@@ -4,8 +4,7 @@ import threading
 from collections import OrderedDict
 from typing import Any
 
-from fastapi import HTTPException
-
+from ..ui_error import UiError
 from ..utils.files import file_stat_signature
 from .project_service import get_book_paths
 from .timeline_storage_service import read_timeline_file
@@ -24,7 +23,7 @@ def timeline_merge_key(item: dict[str, Any]) -> str:
 def _load_timeline(book_id: str) -> tuple[dict[str, Any], TimelineIndex]:
     paths = get_book_paths(book_id)
     if not paths.book_json.is_file():
-        raise HTTPException(status_code=404, detail=f"Book not found: {book_id}")
+        raise UiError(404, f"Book not found: {book_id}", "errors.bookMissing", book_id)
     path = paths.timeline_json
     cache_key = str(path)
     signature = file_stat_signature(path)

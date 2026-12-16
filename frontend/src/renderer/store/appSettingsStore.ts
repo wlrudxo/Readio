@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import sharedTtsDefaults from "../../../../shared/tts_defaults.json";
 import { nextTick, watch } from "vue";
 import { defineStore } from "pinia";
@@ -206,7 +207,7 @@ export const useAppSettingsStore = defineStore("app-settings", () => {
       appSettingsPersistError.value = "";
     } catch (error) {
       console.error(error);
-      appSettingsPersistError.value = error instanceof Error ? error.message : "앱 설정을 저장하지 못했습니다.";
+      appSettingsPersistError.value = error instanceof Error ? error.message : t("api.couldNotSaveAppSettings");
     }
   }
 
@@ -219,7 +220,7 @@ export const useAppSettingsStore = defineStore("app-settings", () => {
       appSettingsLoadError.value = "";
     } catch (error) {
       console.error(error);
-      appSettingsLoadError.value = error instanceof Error ? error.message : "앱 설정을 불러오지 못했습니다.";
+      appSettingsLoadError.value = error instanceof Error ? error.message : t("api.couldNotLoadAppSettings");
     } finally {
       applyingRemoteSettings = false;
       appSettingsHydrated.value = true;

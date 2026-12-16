@@ -1,6 +1,12 @@
 package com.audiobookmaker.player
 
+import androidx.compose.ui.res.stringResource
 import android.app.Activity
+import android.app.LocaleManager
+import android.os.LocaleList
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
 import android.os.StatFs
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
@@ -33,8 +39,45 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
+@Composable
+private fun LanguageSetting() {
+    val context = LocalContext.current
+    val manager = context.getSystemService(LocaleManager::class.java)
+    val current = manager.applicationLocales[0]
+    val system = stringResource(R.string.language_system)
+    // Keep these choices in the same order as res/xml/locales_config.xml.
+    val languages = remember { listOf(null, java.util.Locale.KOREAN, java.util.Locale.JAPANESE,
+        java.util.Locale.SIMPLIFIED_CHINESE, java.util.Locale.ENGLISH) }
+    var choosing by remember { mutableStateOf(false) }
+    SettingCard {
+        ListItem(headlineContent = { Text(stringResource(R.string.language)) },
+            supportingContent = { Text(current?.getDisplayName(current) ?: system) },
+            leadingContent = { Icon(Icons.Rounded.Language, null) },
+            trailingContent = { Icon(Icons.Rounded.ChevronRight, null) },
+            modifier = Modifier.clickable { choosing = true })
+    }
+    if (choosing) AlertDialog(onDismissRequest = { choosing = false },
+        title = { Text(stringResource(R.string.language)) },
+        text = {
+            Column(Modifier.selectableGroup().verticalScroll(rememberScrollState())) {
+                languages.forEach { locale ->
+                    val selected = current?.language == locale?.language
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(
+                        selected = selected, role = Role.RadioButton, onClick = {
+                            choosing = false
+                            manager.applicationLocales = if (locale == null) LocaleList.getEmptyLocaleList() else LocaleList(locale)
+                        }), verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = selected, onClick = null)
+                        Text(locale?.getDisplayName(locale) ?: system, Modifier.padding(start = 12.dp))
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.cancel)) } })
+}
+
 /** Settings pages opened by navigation, not dialogs. App settings reach the player settings too. */
-enum class SettingsPage(val title: String) { APP("설정"), PLAYER("플레이어 설정") }
+enum class SettingsPage(@androidx.annotation.StringRes val title: Int) { APP(R.string.settings), PLAYER(R.string.player_settings) }
 
 @Composable
 private fun SectionTitle(text: String) {
@@ -66,87 +109,88 @@ internal fun AppSettingsScreen(vm: BooksViewModel, openPlayer: () -> Unit) {
         val used = vm.library.packageSizes().values.sum()
         value = used to withContext(Dispatchers.IO) { StatFs(context.filesDir.path).availableBytes }
     }
-    val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
+    val version = remember { requireNotNull(context.packageManager.getPackageInfo(context.packageName, 0).versionName) }
     var notices by remember { mutableStateOf<String?>(null) }
     if (notices != null) {
-        AlertDialog(onDismissRequest = { notices = null }, title = { Text("오픈소스 라이선스") },
+        AlertDialog(onDismissRequest = { notices = null }, title = { Text(stringResource(R.string.licenses)) },
             text = { Text(notices!!, Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()),
                 style = MaterialTheme.typography.bodySmall) },
-            confirmButton = { TextButton(onClick = { notices = null }) { Text("닫기") } })
+            confirmButton = { TextButton(onClick = { notices = null }) { Text(stringResource(R.string.close)) } })
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
-        SectionTitle("듣기와 읽기")
+        LanguageSetting()
+        SectionTitle(stringResource(R.string.settings_media))
         SettingCard {
-            ListItem(headlineContent = { Text("플레이어 설정") },
-                supportingContent = { Text("글꼴 · 본문 크기 · 간격 · 건너뛰기") },
+            ListItem(headlineContent = { Text(stringResource(R.string.player_settings)) },
+                supportingContent = { Text(stringResource(R.string.settings_summary)) },
                 leadingContent = { Icon(Icons.Rounded.Tune, null) },
                 trailingContent = { Icon(Icons.Rounded.ChevronRight, null) },
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
                 modifier = Modifier.clickable(onClick = openPlayer).testTag("open-player-settings"))
         }
-        SectionTitle("기기 저장 공간")
+        SectionTitle(stringResource(R.string.storage))
         storage?.let { (used, free) ->
-            Text("설치한 책 ${byteLabel(used)}, 기기 여유 ${byteLabel(free)}",
+            Text(stringResource(R.string.storage_usage, byteLabel(used), byteLabel(free)),
                 Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         }
         if (vm.driveEnabled) {
             SettingCard {
-                Text("패키지 저장 한도", Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                Text(stringResource(R.string.storage_limit), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                 storage?.first?.takeIf { limit > 0 && it > limit }?.let { used ->
-                    Text("저장 한도를 ${byteLabel(used - limit)} 초과했어요.", Modifier.padding(horizontal = 16.dp),
+                    Text(stringResource(R.string.storage_excess, byteLabel(used - limit)), Modifier.padding(horizontal = 16.dp),
                         color = MaterialTheme.colorScheme.error)
                 }
                 FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(1L, 2L, 4L, 8L, 0L).forEach { gb ->
                         val bytes = gb * 1024 * 1024 * 1024
                         FilterChip(selected = limit == bytes, onClick = { vm.storageLimit(bytes) },
-                            label = { Text(if (gb == 0L) "무제한" else "${gb}GB") })
+                            label = { Text(if (gb == 0L) stringResource(R.string.storage_unlimited) else "${gb}GB") })
                     }
                 }
-                Text("한도를 넘으면 오래 열지 않은 책부터 지웁니다. 수동으로 넣은 책도 버전과 오디오 장 수가 클라우드 목록과 같으면 정리 대상이에요. 목록과 다른 판, 기기에 보관한 책, 현재 연 책, 재생 중인 책은 유지합니다.",
+                Text(stringResource(R.string.storage_policy),
                     Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall)
             }
-            SectionTitle("PC 동기화")
+            SectionTitle(stringResource(R.string.sync_pc))
             SettingCard {
-                ListItem(headlineContent = { Text("Google Drive") },
+                ListItem(headlineContent = { Text(stringResource(R.string.google_drive)) },
                     supportingContent = {
-                        Text(if (signedIn) "연결됨" else "로그인하면 앱을 열고 닫을 때 PC의 책장·읽기 위치·재생 위치·북마크·스크랩을 맞춥니다.",
+                        Text(if (signedIn) stringResource(R.string.sync_connected) else stringResource(R.string.sync_info),
                             modifier = Modifier.testTag("google-drive-state"))
                     },
                     leadingContent = { Icon(if (signedIn) Icons.Rounded.CloudDone else Icons.Rounded.CloudOff, null) },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface))
                 if (signedIn) {
                     val (label, error) = when (val current = status) {
-                        SyncStatus.Disconnected -> "다시 로그인하세요" to true
-                        SyncStatus.Off -> "꺼짐" to false
-                        SyncStatus.Syncing -> "동기화 중…" to false
-                        is SyncStatus.Done -> (if (current.at == 0L) "아직 동기화하지 않음" else "마지막 동기화 · ${bookmarkTimestamp(current.at)}") to false
-                        is SyncStatus.Failed -> "실패 · ${current.message}" to true
+                        SyncStatus.Disconnected -> stringResource(R.string.sync_reconnect) to true
+                        SyncStatus.Off -> stringResource(R.string.off) to false
+                        SyncStatus.Syncing -> stringResource(R.string.syncing) to false
+                        is SyncStatus.Done -> (if (current.at == 0L) stringResource(R.string.sync_never) else stringResource(R.string.sync_last, bookmarkTimestamp(current.at))) to false
+                        is SyncStatus.Failed -> stringResource(R.string.sync_error, current.message) to true
                     }
                     Text(label, Modifier.padding(horizontal = 16.dp).testTag("sync-status"), style = MaterialTheme.typography.bodySmall,
                         color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                     if (signedIn) {
-                        TextButton(onClick = vm::signOutGoogleDrive) { Text("로그아웃") }
+                        TextButton(onClick = vm::signOutGoogleDrive) { Text(stringResource(R.string.sign_out)) }
                         Button(onClick = { vm.syncNow() }, enabled = status != SyncStatus.Syncing) {
-                            Icon(Icons.Rounded.Sync, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("지금 동기화")
+                            Icon(Icons.Rounded.Sync, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.sync_now))
                         }
                     } else Button(onClick = {
                         vm.signInGoogleDrive { consent.launch(IntentSenderRequest.Builder(it.intentSender).build()) }
-                    }) { Text("Google 로그인") }
+                    }) { Text(stringResource(R.string.sign_in)) }
                 }
             }
         }
-        SectionTitle("정보")
+        SectionTitle(stringResource(R.string.about))
         SettingCard {
-            ListItem(headlineContent = { Text("Readio") }, supportingContent = { Text("버전 $version") },
+            ListItem(headlineContent = { Text(stringResource(R.string.app_name)) }, supportingContent = { Text(stringResource(R.string.app_version, version)) },
                 leadingContent = { Icon(Icons.Rounded.Info, null) },
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface))
         }
         TextButton(onClick = {
             notices = context.assets.open("THIRD_PARTY_NOTICES.txt").bufferedReader().use { it.readText() }
-        }, modifier = Modifier.padding(horizontal = 16.dp)) { Text("오픈소스 라이선스") }
+        }, modifier = Modifier.padding(horizontal = 16.dp)) { Text(stringResource(R.string.licenses)) }
     }
 }
 
@@ -173,38 +217,40 @@ internal fun PlayerSettingsScreen(vm: BooksViewModel) {
         Surface(color = palette.background, shadowElevation = 2.dp) {
             Column(Modifier.fillMaxWidth().padding(horizontal = margin.dp, vertical = 16.dp).testTag("reader-preview"),
                 verticalArrangement = Arrangement.spacedBy((if (pageMode) spacing / 2 else spacing).dp)) {
-                ReaderText("静かな朝、本を開いた。", listOf(RubyAnnotation(5, 6, "ほん")), size, font.family,
+                ReaderText(stringResource(R.string.ruby_sample),
+                    listOf(RubyAnnotation(5, 6, stringResource(R.string.ruby_reading))), size, font.family,
                     palette.ink, fontWeight = if (pageMode) FontWeight.Normal else FontWeight.SemiBold)
-                ReaderText("다음 문장이 이어집니다.", emptyList(), size, font.family, if (pageMode) palette.ink else palette.muted)
+                ReaderText(stringResource(R.string.reader_preview), emptyList(), size, font.family, if (pageMode) palette.ink else palette.muted)
             }
         }
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
-            SectionTitle("읽기 화면")
+            SectionTitle(stringResource(R.string.reader_screen))
             SettingCard {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    Text("넘김 방식", style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.reader_navigation), style = MaterialTheme.typography.bodyLarge)
                     Row(Modifier.padding(top = 8.dp).testTag("page-mode-setting"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = pageMode, onClick = { pageMode = true; save() }, label = { Text("쪽 넘김") })
-                        FilterChip(selected = !pageMode, onClick = { pageMode = false; save() }, label = { Text("스크롤") })
+                        FilterChip(selected = pageMode, onClick = { pageMode = true; save() }, label = { Text(stringResource(R.string.reader_pages)) })
+                        FilterChip(selected = !pageMode, onClick = { pageMode = false; save() }, label = { Text(stringResource(R.string.reader_scroll)) })
                     }
                 }
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    Text("배경", style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.reader_background), style = MaterialTheme.typography.bodyLarge)
                     Row(Modifier.padding(top = 8.dp).testTag("reader-theme-setting"), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         val dark = isSystemInDarkTheme()
                         ReaderTheme.entries.forEach { option ->
                             val colors = option.palette(dark)
+                            val description = stringResource(R.string.reader_background_name, stringResource(option.label))
                             Column(horizontalAlignment = Alignment.CenterHorizontally,
                                 modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { theme = option; save() }.padding(4.dp)
-                                    .semantics { contentDescription = "배경 ${option.label}"; selected = theme == option }) {
+                                    .semantics { contentDescription = description; selected = theme == option }) {
                                 Box(Modifier.size(52.dp, 40.dp).background(colors.background, RoundedCornerShape(10.dp))
                                     .border(if (theme == option) 2.dp else 1.dp,
                                         if (theme == option) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
                                         RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
-                                    Text("あ", color = colors.ink, fontFamily = font.family)
+                                    Text(stringResource(R.string.theme_sample), color = colors.ink, fontFamily = font.family)
                                 }
-                                Text(option.label, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelMedium)
+                                Text(stringResource(option.label), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelMedium)
                             }
                         }
                     }
@@ -212,62 +258,62 @@ internal fun PlayerSettingsScreen(vm: BooksViewModel) {
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("볼륨 키로 넘기기", style = MaterialTheme.typography.bodyLarge)
-                        Text("쪽 넘김에서 볼륨 아래 = 다음 쪽, 위 = 이전 쪽", style = MaterialTheme.typography.bodySmall,
+                        Text(stringResource(R.string.reader_volume), style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(R.string.reader_volume_hint), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Switch(checked = volumeKeys, onCheckedChange = { volumeKeys = it; save() }, enabled = pageMode,
                         modifier = Modifier.testTag("volume-keys-setting"))
                 }
             }
-            SectionTitle("본문")
+            SectionTitle(stringResource(R.string.reader_text))
             SettingCard {
-                Text("글꼴", Modifier.padding(start = 16.dp, top = 12.dp), style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.reader_font), Modifier.padding(start = 16.dp, top = 12.dp), style = MaterialTheme.typography.bodyLarge)
                 FlowRow(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag("reader-font-setting"),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ReaderFont.entries.forEach { option ->
                         FilterChip(selected = font == option, onClick = { font = option; save() },
-                            label = { Text(option.label, fontFamily = option.family) })
+                            label = { Text(stringResource(option.label), fontFamily = option.family) })
                     }
                 }
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Text("본문 크기", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    FilledTonalIconButton(onClick = { size -= 1; save() }, enabled = size > 16) { Icon(Icons.Rounded.Remove, "본문 작게") }
+                    Text(stringResource(R.string.reader_size), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    FilledTonalIconButton(onClick = { size -= 1; save() }, enabled = size > 16) { Icon(Icons.Rounded.Remove, stringResource(R.string.reader_smaller)) }
                     Text("$size", Modifier.width(44.dp).testTag("text-size-value"), style = MaterialTheme.typography.titleMedium,
                         textAlign = TextAlign.Center)
-                    FilledTonalIconButton(onClick = { size += 1; save() }, enabled = size < 30) { Icon(Icons.Rounded.Add, "본문 크게") }
+                    FilledTonalIconButton(onClick = { size += 1; save() }, enabled = size < 30) { Icon(Icons.Rounded.Add, stringResource(R.string.reader_larger)) }
                 }
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                SliderRow(if (pageMode) "문단 간격" else "문장 간격", spacing, "segment-spacing-setting", { spacing = it }) { save() }
-                SliderRow("좌우 여백", margin, "horizontal-margin-setting", { margin = it }) { save() }
+                SliderRow(if (pageMode) stringResource(R.string.reader_paragraph) else stringResource(R.string.reader_sentence), spacing, "segment-spacing-setting", { spacing = it }) { save() }
+                SliderRow(stringResource(R.string.reader_margins), margin, "horizontal-margin-setting", { margin = it }) { save() }
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("삽화 표시", style = MaterialTheme.typography.bodyLarge)
-                        Text("본문 제자리에 보여 주고, 누르면 크게 봅니다", style = MaterialTheme.typography.bodySmall,
+                        Text(stringResource(R.string.reader_images), style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(R.string.reader_images_hint), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Switch(checked = illustrations, onCheckedChange = { illustrations = it; save() }, modifier = Modifier.testTag("illustrations-setting"))
                 }
             }
-            SectionTitle("재생")
+            SectionTitle(stringResource(R.string.play))
             SettingCard {
-                SeekChoice("건너뛰기", seek, "seek-setting") { seek = it; save() }
+                SeekChoice(stringResource(R.string.seek), seek, "seek-setting") { seek = it; save() }
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    Text("재생 문장 위치", style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.player_line), style = MaterialTheme.typography.bodyLarge)
                     Row(Modifier.padding(top = 8.dp).testTag("follow-setting"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = !followCenter, onClick = { followCenter = false; save() }, label = { Text("위") })
-                        FilterChip(selected = followCenter, onClick = { followCenter = true; save() }, label = { Text("가운데") })
+                        FilterChip(selected = !followCenter, onClick = { followCenter = false; save() }, label = { Text(stringResource(R.string.player_top)) })
+                        FilterChip(selected = followCenter, onClick = { followCenter = true; save() }, label = { Text(stringResource(R.string.player_center)) })
                     }
                 }
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("부드럽게 따라가기", style = MaterialTheme.typography.bodyLarge)
-                        Text("다음 문장으로 넘어갈 때 스크롤을 천천히 움직입니다", style = MaterialTheme.typography.bodySmall,
+                        Text(stringResource(R.string.player_smooth), style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(R.string.player_smooth_hint), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Switch(checked = smoothFollow, onCheckedChange = { smoothFollow = it; save() }, modifier = Modifier.testTag("smooth-follow-setting"))
@@ -296,7 +342,7 @@ private fun SeekChoice(label: String, seconds: Int, tag: String, choose: (Int) -
         Text(label, style = MaterialTheme.typography.bodyLarge)
         FlowRow(Modifier.padding(top = 8.dp).testTag(tag), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             (listOf(5, 10, 15, 30, 60) + seconds).distinct().sorted().forEach { option ->
-                FilterChip(selected = seconds == option, onClick = { choose(option) }, label = { Text("${option}초") })
+                FilterChip(selected = seconds == option, onClick = { choose(option) }, label = { Text(stringResource(R.string.seek_seconds, option)) })
             }
         }
     }

@@ -1,3 +1,4 @@
+import * as i18n from "../src/renderer/i18n.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -20,6 +21,7 @@ function component(name, { inlineTemplate = false, fetchJson = async () => ({ it
   const require = createRequire(url);
   const exports = {};
   vm.runInNewContext(code, { exports, Error, console: { ...console, error() {} }, require: (id) => {
+    if (id.endsWith("/i18n")) return i18n;
     if (id === "vue" && !inlineTemplate) return { ...vue, watch() {}, onMounted() {}, onBeforeUnmount() {} };
     if (id.endsWith("/ViewerPanelSection.vue") && inlineTemplate) return { __esModule: true, default: component("ViewerPanelSection", { inlineTemplate }) };
     if (id.endsWith(".vue")) return {};

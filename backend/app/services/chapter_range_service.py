@@ -2,8 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import HTTPException
-
+from ..ui_error import UiError
 from .segment_service import get_segments_status_index
 from .segment_status_service import REGEN_STATUS_CATEGORIES
 
@@ -93,9 +92,7 @@ def resolve_chapter_segment_range(book_id: str, chapter_uid: str | None) -> dict
     for chapter in get_chapter_segment_ranges(book_id):
         if str(chapter.get("chapter_uid") or "") == normalized_uid:
             return chapter
-    raise HTTPException(status_code=404, detail=f"Chapter not found: {normalized_uid}")
-
-
+    raise UiError(404, f"Chapter not found: {normalized_uid}", "errors.chapterMissing", normalized_uid)
 
 
 def resolve_effective_segment_range(

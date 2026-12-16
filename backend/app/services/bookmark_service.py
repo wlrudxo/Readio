@@ -193,12 +193,16 @@ def book_entry(book_id: str, installed: set[str]) -> str | None:
     return book_id if (PROJECTS_DIR / book_id).is_dir() else None
 
 
-def position_label(entry_id: str, position: dict[str, Any]) -> str:
-    """Share of the book and segment number of a stored position, e.g. `47.3% · 세그먼트 1234`."""
+def position_labels(entry_id: str, position: dict[str, Any], field: str) -> dict:
+    """Preserve the existing position text for clients that do not translate it."""
     uid_index, metadata = _segment_index(entry_id)
-    indexed = uid_index.get(position["segment_uid"])
+    uid = position["segment_uid"]
+    indexed = uid_index.get(uid)
     if indexed is None:
-        return "이 버전에 없는 문장"
-    if position["segment_uid"] not in metadata:
-        return f"세그먼트 {indexed['segmentNo']}"
-    return f"{metadata[position['segment_uid']]['document_percent']:.1f}% · 세그먼트 {indexed['segmentNo']}"
+        return {field: "이 버전에 없는 문장", f"{field}_ui": {"code": "position.missing"}}
+    number = indexed["segmentNo"]
+    if uid not in metadata:
+        return {field: f"세그먼트 {number}", f"{field}_ui": {"code": "tocSidebar.segmentNumber", "params": [number]}}
+    percent = f"{metadata[uid]['document_percent']:.1f}"
+    return {field: f"{percent}% · 세그먼트 {number}",
+            f"{field}_ui": {"code": "position.percent", "params": [percent, number]}}

@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { computed, nextTick, ref, type Ref } from "vue";
 import { fetchJson, scrapCategoryLabels, type ScrapCategory, type ViewerScrap } from "../lib/api";
 import { normalizeViewerSegmentNo, type ReaderSegmentLocation } from "../lib/readerLocation";
@@ -83,14 +84,14 @@ export function useViewerSegmentContextMenu(options: UseViewerSegmentContextMenu
       }>(
         `/books/${encodeURIComponent(options.bookId.value)}/character-cast`,
         undefined,
-        "등장인물 설정을 불러오지 못했습니다.",
+        t("productionCharacterCast.couldNotLoadCastSettings"),
       );
       const items = payload.items ?? [];
       contextSpeakerOptions.value = items
         .map((item, index) => {
           const speakerKey = String(item.speaker_key || "").trim();
           if (!speakerKey) return null;
-          const fallbackName = speakerKey === "narrator" ? "나레이터" : `등장인물 ${index + 1}`;
+          const fallbackName = speakerKey === "narrator" ? t("productionCharacterCast.narrator") : t("productionCharacterCast.character", index + 1);
           return {
             speakerKey,
             name: String(item.name || fallbackName).trim() || fallbackName,
@@ -102,7 +103,7 @@ export function useViewerSegmentContextMenu(options: UseViewerSegmentContextMenu
       contextSpeakerOptions.value = [];
       options.toastStore.pushToast({
         type: "error",
-        message: "화자 목록을 불러오지 못했습니다.",
+        message: t("segmentContextMenu.couldNotLoadSpeakers"),
         durationMs: 2600,
       });
     } finally {
@@ -128,8 +129,8 @@ export function useViewerSegmentContextMenu(options: UseViewerSegmentContextMenu
   });
 
   const contextPlayButtonTitle = computed(() => {
-    if (canPlayContextSegment.value) return "음성 재생";
-    return "챕터 음성에 이 세그먼트의 재생 구간이 없습니다.";
+    if (canPlayContextSegment.value) return t("segmentContextMenu.playAudio");
+    return t("segmentContextMenu.noPlaybackIntervalForThisSegment");
   });
 
   function openSegmentContextMenu(payload: ViewerSegmentContextMenuPayload) {
@@ -187,14 +188,14 @@ export function useViewerSegmentContextMenu(options: UseViewerSegmentContextMenu
       await navigator.clipboard.writeText(menu.text);
       options.toastStore.pushToast({
         type: "success",
-        message: `세그먼트 ${menu.segmentNo} 텍스트를 복사했습니다.`,
+        message: t("segmentContextMenu.copiedSegmentText", menu.segmentNo),
         durationMs: 2200,
       });
     } catch (error) {
       console.error(error);
       options.toastStore.pushToast({
         type: "error",
-        message: "텍스트 복사 실패",
+        message: t("segmentContextMenu.copyFailed"),
         durationMs: 2600,
       });
     } finally {
@@ -245,15 +246,15 @@ export function useViewerSegmentContextMenu(options: UseViewerSegmentContextMenu
     const location = resolveContextSegmentLocation();
     closeSegmentContextMenu();
     if (!menu || !location) {
-      options.toastStore.pushToast({ type: "error", message: "스크랩할 문장 위치를 확인하지 못했습니다.", durationMs: 2600 });
+      options.toastStore.pushToast({ type: "error", message: t("segmentContextMenu.couldNotLocateSentenceToClip"), durationMs: 2600 });
       return;
     }
     try {
       await options.saveScrap(location.segmentUid, menu.text, category);
-      options.toastStore.pushToast({ type: "success", message: `스크랩했습니다 · ${scrapCategoryLabels[category]}`, durationMs: 2000 });
+      options.toastStore.pushToast({ type: "success", message: t("segmentContextMenu.clipped", scrapCategoryLabels[category]), durationMs: 2000 });
     } catch (error) {
       console.error(error);
-      options.toastStore.pushToast({ type: "error", message: error instanceof Error ? error.message : "스크랩 실패", durationMs: 2600 });
+      options.toastStore.pushToast({ type: "error", message: error instanceof Error ? error.message : t("segmentContextMenu.clipFailed"), durationMs: 2600 });
     }
   }
 
@@ -263,10 +264,10 @@ export function useViewerSegmentContextMenu(options: UseViewerSegmentContextMenu
     if (!scrap) return;
     try {
       await options.removeScrap(scrap.id);
-      options.toastStore.pushToast({ type: "success", message: "스크랩을 해제했습니다.", durationMs: 1800 });
+      options.toastStore.pushToast({ type: "success", message: t("segmentContextMenu.clipRemoved"), durationMs: 1800 });
     } catch (error) {
       console.error(error);
-      options.toastStore.pushToast({ type: "error", message: error instanceof Error ? error.message : "스크랩 해제 실패", durationMs: 2600 });
+      options.toastStore.pushToast({ type: "error", message: error instanceof Error ? error.message : t("marks.clipRemovalFailed"), durationMs: 2600 });
     }
   }
 

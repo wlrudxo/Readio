@@ -10,6 +10,8 @@ import zipfile
 from pathlib import Path
 
 from fastapi import HTTPException
+
+from ..ui_error import error_message
 from PIL import Image, ImageOps
 
 from ..config import DATA_DIR, PROJECTS_DIR, GLOBAL_TTS_RULES_PATH
@@ -263,9 +265,17 @@ def publish_library(book_ids: list[str] | None = None, *, dry_run: bool = False)
                 # Batch boundary: retain the exact error and traceback, and continue with other books.
                 logger.exception("Readio publication failed: %s", book_id)
                 result = {"book_id": book_id, "status": "failed", "error": str(exc.detail) if isinstance(exc, HTTPException) else str(exc)}
+                if isinstance(exc, HTTPException):
+                    result.update(error_message(exc))
             counts[result["status"]] += 1
             counts["preserved_audio_chapters"] += result.get("preserved_audio_chapter_count", 0)
             results.append(result)
             message = f"{index + 1}/{len(selected)}권 · 발행 {counts['published']} · 건너뜀 {counts['skipped']} · 실패 {counts['failed']}"
-            yield {"type": "progress", "completed": index + 1, "total": len(selected), "counts": dict(counts), "book": result, "message": message}
+            yield {
+                "type": "progress", "completed": index + 1, "total": len(selected),
+                "counts": dict(counts), "book": result, "message": message,
+                "ui": {"code": "publish.progress", "params": [
+                    index + 1, len(selected), counts["published"], counts["skipped"], counts["failed"],
+                ]},
+            }
         yield {"type": "complete", "result": {"dry_run": dry_run, "counts": counts, "books": results}}

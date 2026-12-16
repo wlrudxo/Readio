@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t, locale, translateMessage } from "../../i18n";
 import { computed } from "vue";
 import { useHoverTooltip } from "../../composables/useHoverTooltip";
 import type { LibraryBookItem } from "../../store/libraryStore";
@@ -14,29 +15,29 @@ const remaining = computed(() => {
   const ms = listening.value?.remaining_ms;
   if (ms == null) return "";
   const minutes = Math.ceil(ms / 60_000);
-  return minutes >= 60 ? `${Math.floor(minutes / 60)}시간 ${minutes % 60}분 남음` : `${minutes}분 남음`;
+  return minutes >= 60 ? t("libraryProgressBar.hoursLeft", Math.floor(minutes / 60), minutes % 60) : t("libraryProgressBar.minutesLeft", minutes);
 });
 
 const description = computed(() => {
   if (props.book.source_kind === "project") {
     const progress = studio.value;
-    if (!progress) return props.book.progress_error ?? "제작 진행률 계산 중";
+    if (!progress) return props.book.progress_error ?? t("libraryProgressBar.calculatingProductionProgress");
     const total = progress.segment_count;
     const generated = total ? percentText(progress.generated_count / total * 100) : "0%";
-    const production = `음성 생성 ${generated} (${progress.generated_count.toLocaleString()}/${total.toLocaleString()}문장)`
+    const production = t("libraryProgressBar.audioGenerated", generated, progress.generated_count.toLocaleString(locale.value), total.toLocaleString(locale.value))
       + (progress.local_count < progress.generated_count
-        ? `\n이 PC에 음원 있음 ${percentText(progress.local_count / total * 100)} (나머지는 다른 PC에서 생성)`
+        ? t("libraryProgressBar.localCoverage", percentText(progress.local_count / total * 100))
         : "");
     const position = progress.position_status === "resolved"
-      ? `감상 위치 ${percentText(progress.position_percent!)} · 문장 ${progress.position_segment_no}`
-      : progress.position_status === "unresolved" ? progress.position_message : "저장된 감상 위치 없음";
+      ? t("libraryProgressBar.positionSentence", percentText(progress.position_percent!), progress.position_segment_no)
+      : progress.position_ui ? translateMessage(progress.position_ui) : t("libraryProgressBar.noSavedPosition");
     return `${production}\n${position}`;
   }
   const progress = listening.value;
-  if (!progress) return "감상 진행 정보가 없습니다. 라이브러리를 새로고침하세요.";
-  if (textOnly.value) return "텍스트 전용 · 음원 없음";
-  if (!progress.position_resolved) return "저장된 감상 위치가 현재 패키지에 연결되지 않습니다.";
-  const status = progress.has_position ? `감상 ${percentText(progress.percent!)}` : "재생 전";
+  if (!progress) return t("libraryProgressBar.noListeningProgressAvailableRefreshThe");
+  if (textOnly.value) return t("libraryProgressBar.textOnlyNoAudio");
+  if (!progress.position_resolved) return t("libraryProgressBar.savedPositionNotFoundInThis");
+  const status = progress.has_position ? t("libraryProgressBar.listenedDuration", percentText(progress.percent!)) : t("libraryProgressBar.notStarted");
   return `${status} · ${remaining.value}`;
 });
 
@@ -44,17 +45,17 @@ const description = computed(() => {
 const label = computed(() => {
   if (props.book.source_kind === "project") {
     const progress = studio.value;
-    if (!progress) return props.book.progress_error ? "진행률 조회 실패" : "계산 중";
+    if (!progress) return props.book.progress_error ? t("libraryProgressBar.couldNotLoadProgress") : t("libraryMetadataDialog.calculating");
     const percent = (count: number) => (progress.segment_count ? Math.floor(count / progress.segment_count * 100) : 0);
-    const parts = [`생성 ${percent(progress.generated_count)}%`];
-    if (progress.local_count < progress.generated_count) parts.push(`이 PC ${percent(progress.local_count)}%`);
-    if (progress.position_status === "resolved") parts.push(`감상 ${Math.floor(progress.position_percent!)}%`);
+    const parts = [t("libraryProgressBar.generated", percent(progress.generated_count))];
+    if (progress.local_count < progress.generated_count) parts.push(t("libraryProgressBar.thisPC", percent(progress.local_count)));
+    if (progress.position_status === "resolved") parts.push(t("library.listenedPercent", Math.floor(progress.position_percent!)));
     return parts.join(" · ");
   }
   const progress = listening.value;
-  if (textOnly.value) return "텍스트 전용";
-  if (!progress?.position_resolved) return "위치 확인 필요";
-  const status = progress.has_position ? `${Math.floor(progress.percent!)}%` : "재생 전";
+  if (textOnly.value) return t("library.textOnly");
+  if (!progress?.position_resolved) return t("libraryProgressBar.checkPosition");
+  const status = progress.has_position ? `${Math.floor(progress.percent!)}%` : t("libraryProgressBar.notStarted");
   return `${status} · ${remaining.value}`;
 });
 

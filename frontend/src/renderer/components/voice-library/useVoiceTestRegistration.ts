@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { computed, nextTick, ref, type Ref } from "vue";
 import { fetchJson } from "../../lib/api";
 import { useToastStore } from "../../store/toastStore";
@@ -62,7 +63,7 @@ export function useVoiceTestRegistration(options: {
       const payload = await fetchJson<{ items?: LibraryVoice[] }>(
         "/voices/library",
         undefined,
-        "음성함을 불러오지 못했습니다.",
+        t("voiceSourceTestTab.couldNotLoadVoices"),
       );
       registerLibraryVoices.value = payload.items ?? [];
       if (registerLibraryVoices.value.length > 0) registerTargetMode.value = "existing";
@@ -70,7 +71,7 @@ export function useVoiceTestRegistration(options: {
       registerLibraryVoices.value = [];
       toastStore.pushToast({
         type: "error",
-        message: error instanceof Error ? error.message : "음성함을 불러오지 못했습니다.",
+        message: error instanceof Error ? error.message : t("voiceSourceTestTab.couldNotLoadVoices"),
         durationMs: 3600,
       });
     } finally {
@@ -112,23 +113,23 @@ export function useVoiceTestRegistration(options: {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(requestBody),
         },
-        "음성함 등록에 실패했습니다.",
+        t("voiceTestRegistration.voiceRegistrationFailed"),
       );
       onImported(payload.item?.id ?? "");
       const sourceListCleared = await clearSourceClipsAfterRegistration();
       const importedCount = payload.imported?.length ?? 0;
       const skippedCount = payload.skipped?.length ?? 0;
-      const action = replace ? "교체" : existingMode ? "추가" : "등록";
+      const action = replace ? t("voiceTestRegistration.replace") : existingMode ? t("voiceSourceTestTab.add") : t("voiceTestRegistration.register");
       toastStore.pushToast({
         type: "success",
-        message: `클립 ${importedCount}개를 ${action}했습니다.${skippedCount ? ` 중복 ${skippedCount}개는 건너뛰었습니다.` : ""}${sourceListCleared ? " 음원 목록을 비웠습니다." : ""}`,
+        message: t("voiceTestRegistration.registrationResult", importedCount, action, skippedCount ? t("voice.duplicates", skippedCount) : "", sourceListCleared ? t("voice.cleared") : ""),
         durationMs: 2600,
       });
       registerOpen.value = false;
     } catch (error) {
       toastStore.pushToast({
         type: "error",
-        message: error instanceof Error ? error.message : "음성함 등록에 실패했습니다.",
+        message: error instanceof Error ? error.message : t("voiceTestRegistration.voiceRegistrationFailed"),
         durationMs: 3600,
       });
     } finally {

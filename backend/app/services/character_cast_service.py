@@ -2,8 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import HTTPException
-
+from ..ui_error import UiError
 from ..services.project_service import get_book_paths, load_book
 from ..services.project_state_service import acquire_project_operation
 from ..utils.files import read_json, write_json
@@ -62,7 +61,7 @@ def save_character_cast(book_id: str, data: dict[str, Any]) -> dict[str, Any]:
         payload = _normalize_payload(data)
         keys = [item["speaker_key"] for item in payload["items"]]
         if len(keys) != len(set(keys)):
-            raise HTTPException(400, "Duplicate character speaker key")
+            raise UiError(400, "Duplicate character speaker key", "errors.duplicateKey")
         write_json(paths.character_cast_json, payload)
         return payload
 

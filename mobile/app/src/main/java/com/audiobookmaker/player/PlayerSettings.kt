@@ -23,8 +23,8 @@ data class ReaderLayoutSettings(val segmentSpacing: Int = 28, val horizontalMarg
     }
 }
 
-class PlayerSettings(private val preferences: SharedPreferences) {
-    constructor(context: Context) : this(context.getSharedPreferences("player_settings", Context.MODE_PRIVATE))
+class PlayerSettings(private val resources: android.content.res.Resources, private val preferences: SharedPreferences) {
+    constructor(context: Context) : this(context.resources, context.getSharedPreferences("player_settings", Context.MODE_PRIVATE))
     /** One skip time for both directions. */
     private val mutableSeekSeconds = MutableStateFlow(preferences.getInt("seekSeconds", 15).also { require(it in 1..120) })
     val seekSeconds = mutableSeekSeconds.asStateFlow()
@@ -45,7 +45,7 @@ class PlayerSettings(private val preferences: SharedPreferences) {
         check(preferences.edit().putInt("seekSeconds", seekSeconds).putInt("textSize", size)
             .putInt("segmentSpacing", layout.segmentSpacing).putInt("horizontalMargin", layout.horizontalMargin).putString("readerFont", layout.font.name).putBoolean("followCenter", layout.followCenter).putBoolean("smoothFollow", layout.smoothFollow).putBoolean("illustrations", layout.illustrations)
             .putBoolean("pageMode", layout.pageMode).putBoolean("volumeKeys", layout.volumeKeys).putString("readerTheme", layout.theme.name)
-            .commit()) { "설정을 저장하지 못했습니다." }
+            .commit()) { resources.getString(R.string.settings_save) }
         mutableSeekSeconds.value = seekSeconds
         mutableTextSize.value = size
         mutableReaderLayout.value = layout
@@ -54,12 +54,13 @@ class PlayerSettings(private val preferences: SharedPreferences) {
 
 /** A boot-scoped monotonic deadline, independent of playback or the service lifetime. */
 internal class SleepTimer(
+    private val resources: android.content.res.Resources,
     private val preferences: SharedPreferences,
     private val now: () -> Long,
     private val boot: () -> Int,
 ) {
     constructor(context: Context) : this(
-        context.getSharedPreferences("sleep_timer", Context.MODE_PRIVATE),
+        context.resources, context.getSharedPreferences("sleep_timer", Context.MODE_PRIVATE),
         SystemClock::elapsedRealtime,
         { Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0) },
     )
@@ -67,7 +68,7 @@ internal class SleepTimer(
     fun start(durationMs: Long) {
         require(durationMs in 1..10_800_000L) { "잘못된 타이머 시간" }
         check(preferences.edit().putLong("deadline", now() + durationMs).putInt("boot", boot()).putLong("duration", durationMs).commit()) {
-            "타이머를 저장하지 못했습니다."
+            resources.getString(R.string.timer_save)
         }
     }
 
@@ -87,7 +88,7 @@ internal class SleepTimer(
     }
 
     fun cancel() {
-        check(preferences.edit().remove("deadline").remove("boot").commit()) { "타이머를 해제하지 못했습니다." }
+        check(preferences.edit().remove("deadline").remove("boot").commit()) { resources.getString(R.string.timer_cancel) }
     }
 }
 

@@ -1,3 +1,4 @@
+import * as i18n from "../src/renderer/i18n.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -97,6 +98,7 @@ function fixture(t, { realTimeline = false } = {}) {
     vm.runInNewContext(timelineCode, {
       exports: timelineExports, console, Audio: FakeAudio, URL, window,
       require: name => {
+        if (name.endsWith("/i18n")) return i18n;
         if (name === "vue") return { ...vue, onBeforeUnmount: vue.onScopeDispose };
         if (name === "../lib/api") return {
           apiUrl: url => url,
@@ -123,7 +125,11 @@ function fixture(t, { realTimeline = false } = {}) {
     exports, console,
     window,
     document: { addEventListener() {} },
-    require: name => { assert.ok(name in modules, `Unexpected dependency: ${name}`); return modules[name]; },
+    require: name => {
+      if (name.endsWith("/i18n")) return i18n;
+      assert.ok(name in modules, `Unexpected dependency: ${name}`);
+      return modules[name];
+    },
   });
   const store = scope.run(() => exports.usePlaybackStore());
   function open(book, { media = true } = {}) {
@@ -183,7 +189,7 @@ for (const keep of ["cloud", "current", "later seek", "missing audio"]) {
     await resolving;
     await tick();
     if (keep === "missing audio") {
-      assert.match(store.playbackRestoreError.value, /음원이 없습니다/);
+      assert.equal(store.playbackRestoreError.value, i18n.t("playback.savedSentenceHasNoAudioHistory"));
       assert.equal(store.effectiveIsPlaying.value, false);
       return;
     }

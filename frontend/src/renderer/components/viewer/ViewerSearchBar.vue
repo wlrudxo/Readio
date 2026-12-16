@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from "../../i18n";
 import { computed, nextTick, ref, watch } from "vue";
 import { ChevronDown, ChevronUp, Plus, Search, X } from "lucide-vue-next";
 
@@ -65,7 +66,7 @@ watch(
         ref="inputRef"
         :value="query"
         class="min-w-0 flex-1 bg-transparent text-sm font-semibold text-foreground outline-none placeholder:text-faint-foreground"
-        placeholder="본문 검색"
+        :placeholder="t('searchBar.searchText')"
         @input="emit('update-query', ($event.target as HTMLInputElement).value)"
         @keydown.enter.prevent="emit('search')"
         @keydown.esc.prevent="emit('close')"
@@ -74,7 +75,7 @@ watch(
       <button
         type="button"
         class="flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        title="이전 결과"
+        :title="t('searchBar.previousResult')"
         @click="emit('previous')"
       >
         <ChevronUp :size="17" />
@@ -82,7 +83,7 @@ watch(
       <button
         type="button"
         class="flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        title="다음 결과"
+        :title="t('searchBar.nextResult')"
         @click="emit('next')"
       >
         <ChevronDown :size="17" />
@@ -90,7 +91,7 @@ watch(
       <button
         type="button"
         class="flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        title="검색 결과 자세히 보기"
+        :title="t('searchBar.showDetailedResults')"
         @click="emit('open-panel')"
       >
         <Plus :size="17" />
@@ -98,7 +99,7 @@ watch(
       <button
         type="button"
         class="flex size-8 items-center justify-center rounded-lg text-faint-foreground transition-colors hover:bg-muted hover:text-foreground"
-        title="검색 닫기"
+        :title="t('searchBar.closeSearch')"
         @click="emit('close')"
       >
         <X :size="17" />

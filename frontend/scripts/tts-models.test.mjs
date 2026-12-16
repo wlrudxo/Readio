@@ -1,3 +1,4 @@
+import * as i18n from "../src/renderer/i18n.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -11,7 +12,7 @@ function loadTs(relativePath) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
   }).outputText;
   const exports = {};
-  vm.runInNewContext(source, { exports, require: createRequire(url), URLSearchParams });
+  vm.runInNewContext(source, { exports, require: key => key.endsWith("/i18n") ? i18n : createRequire(url)(key), URLSearchParams });
   return exports;
 }
 
@@ -35,7 +36,7 @@ test("switching models preserves RF steps and controls, including after reload",
   assert.equal(selected.cfgScaleSpeaker, 7);
   assert.equal(selectTtsModel(selected, secondCheckpoint).numSteps, 8);
   assert.equal(original.numSteps, 40);
-  assert.throws(() => selectTtsModel(original, "unknown"), /등록되지 않은/);
+  assert.throws(() => selectTtsModel(original, "unknown"), { message: i18n.t("ttsModels.unknownTTSModel", "unknown") });
 });
 
 test("sample, project, plan and status requests carry the selected model", () => {

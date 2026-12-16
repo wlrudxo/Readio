@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import model_validator
 
+from ..ui_error import UiError
 from ..services.tts_generation_settings_service import (
     DEFAULT_SAME_SPEAKER_PAUSE_MS, DEFAULT_PARAGRAPH_BREAK_PAUSE_MS, DEFAULT_SPEAKER_CHANGE_PAUSE_MS,
 )
@@ -154,5 +155,5 @@ def cancel_generate_audio(book_id: str, job_id: str) -> dict:
 def get_generate_audio_job(book_id: str, job_id: str) -> dict:
     manifest = get_tts_manifest(cache_dir=get_book_paths(book_id).runtime_cache_dir, job_id=job_id)
     if manifest is None or manifest.get("book_id") != book_id:
-        raise HTTPException(status_code=404, detail="TTS job manifest not found")
+        raise UiError(404, "TTS job manifest not found", "errors.jobMissing")
     return manifest

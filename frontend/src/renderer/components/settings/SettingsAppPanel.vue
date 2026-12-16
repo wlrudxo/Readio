@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t, language, languages } from "../../i18n";
 import { FolderOpen, Play } from "lucide-vue-next";
 import { storeToRefs } from "pinia";
 
@@ -55,8 +56,14 @@ const dangerButtonClass = "h-8 rounded-md border border-destructive/45 px-3 text
       <p v-for="message in appSettingsErrors" :key="message">{{ message }}</p>
     </div>
 
-    <SettingsGroup title="표시">
-      <SettingsRow label="테마">
+    <SettingsGroup :title="t('settingsAppPanel.display')">
+      <SettingsRow :label="t('app.language')">
+        <select v-model="language" :aria-label="t('app.language')" class="h-8 rounded-md border border-border bg-background px-2 text-sm">
+          <option value="system">{{ t("app.useSystemLanguage") }}</option>
+          <option v-for="(name, id) in languages" :key="id" :value="id">{{ name }}</option>
+        </select>
+      </SettingsRow>
+      <SettingsRow :label="t('settingsAppPanel.theme')">
         <div class="inline-flex rounded-md border border-border/70 bg-background p-0.5">
           <button
             v-for="theme in APP_THEMES"
@@ -71,24 +78,24 @@ const dangerButtonClass = "h-8 rounded-md border border-destructive/45 px-3 text
           </button>
         </div>
       </SettingsRow>
-      <SettingsRow label="시각 에셋 숨기기" hint="표지와 본문 이미지를 숨깁니다.">
+      <SettingsRow :label="t('settingsAppPanel.hideArtwork')" :hint="t('settingsAppPanel.hideCoversAndInlineImages')">
         <SettingsSwitch
-          label="시각 에셋 숨기기"
+          :label="t('settingsAppPanel.hideArtwork')"
           :model-value="appSettings.hideVisualAssets"
           @update:model-value="emit('updateAppSetting', { hideVisualAssets: $event })"
         />
       </SettingsRow>
-      <SettingsRow label="라이브러리 진행률 항상 표시" hint="끄면 카드에 마우스를 올릴 때만 보입니다.">
+      <SettingsRow :label="t('settingsAppPanel.alwaysShowLibraryProgress')" :hint="t('settingsAppPanel.whenOffHoverOverACard')">
         <SettingsSwitch
-          label="라이브러리 진행률 항상 표시"
+          :label="t('settingsAppPanel.alwaysShowLibraryProgress')"
           :model-value="appSettings.libraryProgressAlwaysVisible"
           @update:model-value="emit('updateAppSetting', { libraryProgressAlwaysVisible: $event })"
         />
       </SettingsRow>
     </SettingsGroup>
 
-    <SettingsGroup title="알림">
-      <SettingsRow label="음성 생성 완료 알림음">
+    <SettingsGroup :title="t('settingsAppPanel.notifications')">
+      <SettingsRow :label="t('settingsAppPanel.generationCompleteSound')">
         <template v-if="appSettings.completionSoundEnabled">
           <select
             class="h-8 w-56 rounded-md border border-input bg-background px-2 text-xs"
@@ -97,81 +104,81 @@ const dangerButtonClass = "h-8 rounded-md border border-destructive/45 px-3 text
           >
             <option v-for="sound in completionSoundOptions" :key="sound.id" :value="sound.id">{{ sound.label }}</option>
           </select>
-          <button type="button" :class="buttonClass" title="미리듣기" aria-label="미리듣기" @click="emit('previewCompletionSound')">
+          <button type="button" :class="buttonClass" :title="t('settingsAppPanel.preview')" :aria-label="t('settingsAppPanel.preview')" @click="emit('previewCompletionSound')">
             <Play :size="13" />
           </button>
         </template>
         <SettingsSwitch
-          label="음성 생성 완료 알림음"
+          :label="t('settingsAppPanel.generationCompleteSound')"
           :model-value="appSettings.completionSoundEnabled"
           @update:model-value="emit('updateAppSetting', { completionSoundEnabled: $event })"
         />
       </SettingsRow>
     </SettingsGroup>
 
-    <SettingsGroup title="데이터 폴더">
+    <SettingsGroup :title="t('settingsAppPanel.dataFolder')">
       <div class="space-y-2 px-4 py-3">
         <div class="flex gap-2">
           <input
             :value="dataDirDraft"
             type="text"
             class="h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-2.5 font-mono text-xs"
-            placeholder="데이터 폴더 경로"
-            :title="dataDirConfigPath ? `로컬 설정: ${dataDirConfigPath}` : undefined"
+            :placeholder="t('settingsAppPanel.dataFolderPath')"
+            :title="dataDirConfigPath ? t('settingsAppPanel.localConfig', dataDirConfigPath) : undefined"
             @input="emit('update:dataDirDraft', ($event.target as HTMLInputElement).value)"
           >
-          <button type="button" :class="buttonClass" title="탐색기에서 열기" aria-label="탐색기에서 열기" @click="emit('openDataDir')">
+          <button type="button" :class="buttonClass" :title="t('settingsAppPanel.openInExplorer')" :aria-label="t('settingsAppPanel.openInExplorer')" @click="emit('openDataDir')">
             <FolderOpen :size="14" />
           </button>
-          <button type="button" :class="buttonClass" @click="emit('pickDataDir')">변경</button>
+          <button type="button" :class="buttonClass" @click="emit('pickDataDir')">{{ t("libraryFolderDialog.change") }}</button>
           <button
             type="button"
             class="h-8 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
             :disabled="dataDirSaving || !dataDirDirty"
             @click="emit('saveDataDir')"
           >
-            {{ dataDirSaving ? "저장 중..." : "저장" }}
+            {{ dataDirSaving ? t("settingsAppPanel.saving") : t("libraryBookNotes.save") }}
           </button>
         </div>
         <p v-if="dataDirDirty" class="text-xs text-muted-foreground">
-          현재 적용 중: <span class="font-mono">{{ dataDirCurrent || "-" }}</span>
+          {{ t("settingsAppPanel.inUse") }} <span class="font-mono">{{ dataDirCurrent || "-" }}</span>
         </p>
         <p v-if="dataDirMessage" class="text-xs text-foreground">{{ dataDirMessage }}</p>
       </div>
     </SettingsGroup>
 
-    <SettingsGroup title="유지보수">
-      <SettingsRow label="전체 프로젝트 최신화" hint="구버전 문서 산출물만 현재 형식으로 갱신합니다.">
+    <SettingsGroup :title="t('settingsAppPanel.maintenance')">
+      <SettingsRow :label="t('settingsAppPanel.updateAllProjects')" :hint="t('settingsAppPanel.onlyUpgradeOutdatedDocumentFiles')">
         <button type="button" :class="buttonClass" :disabled="maintenanceBusy !== null" @click="emit('updateDocumentV2Projects')">
-          {{ maintenanceBusy === "update" ? "최신화 중..." : "실행" }}
+          {{ maintenanceBusy === "update" ? t("settingsAppPanel.updating") : t("settingsAppPanel.run") }}
         </button>
       </SettingsRow>
-      <SettingsRow label="전체 세그먼트 재생성" hint="라벨과 기존 음성은 유지합니다.">
+      <SettingsRow :label="t('settingsAppPanel.rebuildAllSegments')" :hint="t('settingsAppPanel.keepsLabelsAndExistingAudio')">
         <button type="button" :class="buttonClass" :disabled="maintenanceBusy !== null" @click="emit('rebuildAllSegments')">
-          {{ maintenanceBusy === "rebuild" ? "재생성 중..." : "실행" }}
+          {{ maintenanceBusy === "rebuild" ? t("settingsAppPanel.rebuilding") : t("settingsAppPanel.run") }}
         </button>
       </SettingsRow>
-      <SettingsRow label="전체 메타정보 다시 조회" hint="ISBN·레이블·권수를 도서 카탈로그에서 다시 가져옵니다.">
+      <SettingsRow :label="t('settingsAppPanel.refreshAllMetadata')" :hint="t('settingsAppPanel.fetchISBNsImprintsAndVolumeNumbers')">
         <button type="button" :class="buttonClass" :disabled="maintenanceBusy !== null" @click="emit('regenerateAllMetadata')">
-          {{ maintenanceBusy === "metadata" ? "조회 중..." : "실행" }}
+          {{ maintenanceBusy === "metadata" ? t("settingsAppPanel.lookingUp") : t("settingsAppPanel.run") }}
         </button>
       </SettingsRow>
-      <SettingsRow label="연결 안 된 음성·미디어 정리" hint="현재 세그먼트에 연결되지 않은 생성 음성과 export 파일을 찾습니다.">
+      <SettingsRow :label="t('settingsAppPanel.cleanUpUnlinkedMedia')" :hint="t('settingsAppPanel.findGeneratedAudioAndExportsWith')">
         <template #below>
           <p v-if="orphanMediaResult" class="mt-1 text-xs tabular-nums text-soft-foreground">
-            후보 {{ orphanMediaResult.orphan_count ?? 0 }}개 · {{ formatBytes(orphanMediaResult.size_bytes) }} · 프로젝트 {{ orphanMediaResult.affected_book_count ?? 0 }}개
+            {{ t("settingsAppPanel.cleanupSummary", orphanMediaResult.orphan_count ?? 0, formatBytes(orphanMediaResult.size_bytes), orphanMediaResult.affected_book_count ?? 0) }}
           </p>
         </template>
         <button type="button" :class="buttonClass" :disabled="maintenanceBusy !== null" @click="emit('scanOrphanGeneratedMedia')">
-          {{ maintenanceBusy === "orphan-scan" ? "검사 중..." : "검사" }}
+          {{ maintenanceBusy === "orphan-scan" ? t("settingsAppPanel.scanning") : t("settingsAppPanel.scan") }}
         </button>
         <button type="button" :class="dangerButtonClass" :disabled="maintenanceBusy !== null" @click="emit('cleanupOrphanGeneratedMedia')">
-          {{ maintenanceBusy === "orphan-cleanup" ? "정리 중..." : "정리" }}
+          {{ maintenanceBusy === "orphan-cleanup" ? t("settingsAppPanel.cleaning") : t("settingsAppPanel.cleanUp") }}
         </button>
       </SettingsRow>
-      <SettingsRow label="전체 산출물 초기화" hint="모든 책의 생성 음성, timeline, 라벨을 삭제합니다." tone="danger">
+      <SettingsRow :label="t('settingsAppPanel.resetAllOutputs')" :hint="t('settingsAppPanel.deleteGeneratedAudioTimelinesAndLabels')" tone="danger">
         <button type="button" :class="dangerButtonClass" :disabled="maintenanceBusy !== null" @click="emit('resetGeneratedArtifacts')">
-          {{ maintenanceBusy === "reset" ? "초기화 중..." : "초기화" }}
+          {{ maintenanceBusy === "reset" ? t("settingsAppPanel.resetting") : t("settingsAppPanel.reset") }}
         </button>
       </SettingsRow>
     </SettingsGroup>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from "../../i18n";
 import { computed, ref, watch } from "vue";
 import { ChevronsRight } from "lucide-vue-next";
 import type { TtsJobManifestSummary, TtsSegmentViewItem } from "./ViewerWorkspaceProduction.types";
@@ -89,7 +90,7 @@ function selectTab(tab: WorkspaceTab) {
       class="flex w-[27rem] shrink-0 flex-col border-l border-border/60 bg-sidebar"
     >
       <div class="flex items-center gap-2 border-b border-border/50 px-3 py-2">
-        <p v-if="props.searchMode" class="flex-1 px-1 text-sm font-semibold text-soft-foreground">본문 검색</p>
+        <p v-if="props.searchMode" class="flex-1 px-1 text-sm font-semibold text-soft-foreground">{{ t("searchBar.searchText") }}</p>
         <div v-else class="grid flex-1 gap-1 rounded-lg bg-border/70 p-1" :class="canProduce ? 'grid-cols-3' : 'grid-cols-1'">
           <button
             v-if="canProduce"
@@ -98,7 +99,7 @@ function selectTab(tab: WorkspaceTab) {
             :class="activeTab === 'production' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:bg-card/70 hover:text-foreground'"
             @click="selectTab('production')"
           >
-            음성제작
+            {{ t("workspaceSidebar.production") }}
           </button>
           <button
             v-if="canProduce"
@@ -107,7 +108,7 @@ function selectTab(tab: WorkspaceTab) {
             :class="activeTab === 'project' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:bg-card/70 hover:text-foreground'"
             @click="selectTab('project')"
           >
-            프로젝트
+            {{ t("ttsRulesSection.project") }}
           </button>
           <button
             type="button"
@@ -115,13 +116,13 @@ function selectTab(tab: WorkspaceTab) {
             :class="activeTab === 'viewer' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:bg-card/70 hover:text-foreground'"
             @click="selectTab('viewer')"
           >
-            뷰어설정
+            {{ t("workspaceSidebar.reader") }}
           </button>
         </div>
         <button
           type="button"
           class="flex size-7 shrink-0 items-center justify-center rounded-md text-faint-foreground transition-colors hover:bg-card/70 hover:text-soft-foreground"
-          title="뷰어 패널 접기"
+          :title="t('workspaceSidebar.collapseReaderPanel')"
           @click="emit('close')"
         >
           <ChevronsRight :size="14" />

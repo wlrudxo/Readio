@@ -26,7 +26,7 @@ class DisabledDriveTest {
         assertTrue(cloud.catalog.value.isEmpty())
         assertTrue(cloud.pins.value.isEmpty())
         assertEquals(SyncStatus.Off, cloud.status.value)
-        val sync = ListeningSync(library, prefs, DisabledDrive)
+        val sync = ListeningSync(context.resources, library, prefs, DisabledDrive)
         sync.sync()
         assertEquals(SyncStatus.Off, sync.status.value)
         assertTrue(sync.conflicts.value.isEmpty())

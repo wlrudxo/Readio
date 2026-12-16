@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { onBeforeUnmount, ref, watch } from "vue";
 import { fetchJson } from "../../lib/api";
 import type { AudiobookCharacter, CharacterCastPayload, VoiceReferenceOption } from "./ViewerWorkspaceProduction.types";
@@ -26,7 +27,7 @@ function createNarratorCharacter(): AudiobookCharacter {
   return {
     uiId: createUiId(),
     speakerKey: "narrator",
-    name: "나레이터",
+    name: t("productionCharacterCast.narrator"),
     voicePath: "",
   };
 }
@@ -37,8 +38,8 @@ function normalizeCharacter(input: CharacterInput, index: number) {
     uiId: String(input.uiId || createUiId()),
     speakerKey,
     name:
-      String(input.name || (speakerKey === "narrator" ? "나레이터" : `등장인물 ${index}`)).trim() ||
-      `등장인물 ${index}`,
+      String(input.name || (speakerKey === "narrator" ? t("productionCharacterCast.narrator") : t("productionCharacterCast.character", index))).trim() ||
+      t("productionCharacterCast.character", index),
     voicePath: String(input.voicePath || ""),
   } satisfies AudiobookCharacter;
 }
@@ -67,7 +68,7 @@ export function useProductionCharacterCast(
     clearMessageTimer();
     messageClearTimer = window.setTimeout(() => {
       messageClearTimer = null;
-      if (audiobookMessage.value === "저장됨") {
+      if (audiobookMessage.value === t("productionCharacterCast.saved")) {
         audiobookMessage.value = "";
       }
     }, 1600);
@@ -82,7 +83,7 @@ export function useProductionCharacterCast(
       const payload = await fetchJson<{ items?: VoiceReferenceOption[] }>(
         "/voices/reference-files",
         undefined,
-        "참조 음성을 불러오지 못했습니다.",
+        t("productionCharacterCast.couldNotLoadReferenceVoice"),
       );
       voiceReferenceOptions.value = payload.items ?? [];
     } catch (error) {
@@ -102,7 +103,7 @@ export function useProductionCharacterCast(
       const payload = await fetchJson<{ items?: Array<{ speaker?: string }> }>(
         `/books/${encodeURIComponent(currentBookId)}/speaker-labels`,
         undefined,
-        "화자 라벨을 불러오지 못했습니다.",
+        t("productionCharacterCast.couldNotLoadSpeakerLabels"),
       );
       if (request !== revision) return;
       const counts: Record<string, number> = {};
@@ -142,14 +143,14 @@ export function useProductionCharacterCast(
           },
           body: JSON.stringify({ items }),
         },
-        "등장인물 설정을 저장하지 못했습니다.",
+        t("productionCharacterCast.couldNotSaveCastSettings"),
       );
       if (request !== revision) return;
-      audiobookMessage.value = "저장됨";
+      audiobookMessage.value = t("productionCharacterCast.saved");
       options?.onSaved?.();
     } catch (error) {
       console.error(error);
-      if (request === revision) audiobookMessage.value = "저장 실패";
+      if (request === revision) audiobookMessage.value = t("productionCharacterCast.saveFailed");
     } finally {
       if (request === revision) {
         savingAudiobookConfig.value = false;
@@ -171,7 +172,7 @@ export function useProductionCharacterCast(
       const payload = await fetchJson<CharacterCastPayload>(
         `/books/${encodeURIComponent(currentBookId)}/character-cast`,
         undefined,
-        "등장인물 설정을 불러오지 못했습니다.",
+        t("productionCharacterCast.couldNotLoadCastSettings"),
       );
       if (request !== revision) return;
       audiobookCharacters.value = (payload.items ?? []).map((item, index) =>
@@ -192,7 +193,7 @@ export function useProductionCharacterCast(
     } catch (error) {
       if (request !== revision) return;
       console.error(error);
-      audiobookMessage.value = "배역 불러오기 실패";
+      audiobookMessage.value = t("productionCharacterCast.castLoadFailed");
     } finally {
       if (request === revision) loadingAudiobookConfig.value = false;
     }
@@ -208,7 +209,7 @@ export function useProductionCharacterCast(
       {
         uiId: createUiId(),
         speakerKey: `character-${nextIndex}`,
-        name: `등장인물 ${nextIndex}`,
+        name: t("productionCharacterCast.character", nextIndex),
         voicePath: "",
       },
     ];
@@ -232,7 +233,7 @@ export function useProductionCharacterCast(
     const key = slugifySpeakerKey(target.value || current.speakerKey);
     if (audiobookCharacters.value.some(item => item !== current && item.speakerKey === key)) {
       target.value = current.speakerKey;
-      audiobookMessage.value = `이미 사용 중인 키입니다 · ${key}`;
+      audiobookMessage.value = t("productionCharacterCast.keyAlreadyInUse", key);
       return;
     }
     current.speakerKey = key;
@@ -257,7 +258,7 @@ export function useProductionCharacterCast(
     const target = event.target;
     if (!(target instanceof HTMLInputElement)) return;
     const currentCharacter = audiobookCharacters.value.find((character) => character.uiId === characterUiId);
-    const fallbackName = currentCharacter?.speakerKey === "narrator" ? "나레이터" : "등장인물";
+    const fallbackName = currentCharacter?.speakerKey === "narrator" ? t("productionCharacterCast.narrator") : t("characterCastSection.cast");
     audiobookCharacters.value = audiobookCharacters.value.map((character) =>
       character.uiId === characterUiId
         ? {

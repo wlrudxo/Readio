@@ -414,6 +414,7 @@ def stream_rebuild_all_segments() -> Iterator[str]:
                 "type": "phase",
                 "phase": "book",
                 "message": f"{book_id} 세그먼트 재구성 중",
+                "ui": {"code": "generation.rebuild", "params": [book_id]},
                 "total": total,
             }
         )
@@ -458,6 +459,7 @@ def stream_update_outdated_document_v2_projects() -> Iterator[str]:
                 "type": "phase",
                 "phase": "book",
                 "message": f"{book_id} 최신 상태 확인 중",
+                "ui": {"code": "generation.check", "params": [book_id]},
                 "total": total,
             }
         )
@@ -469,6 +471,7 @@ def stream_update_outdated_document_v2_projects() -> Iterator[str]:
                         "type": "phase",
                         "phase": "book",
                         "message": f"{book_id} document-v2 최신화 중",
+                        "ui": {"code": "generation.update", "params": [book_id]},
                         "total": total,
                     }
                 )

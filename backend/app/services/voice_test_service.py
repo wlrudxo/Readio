@@ -14,6 +14,7 @@ from typing import Any, Iterator
 
 from fastapi import HTTPException
 
+from ..ui_error import UiError
 from ..config import LOCAL_VOICE_SOURCE_SETS_DIR, LOCAL_VOICE_TEST_RUNS_DIR
 from ..utils.files import read_json, write_json
 from .reference_voice_service import (
@@ -92,7 +93,7 @@ def _manifest_path(source_set_id: str) -> Path:
 def _load_source_set(source_set_id: str) -> dict[str, Any]:
     manifest_path = _manifest_path(source_set_id)
     if not manifest_path.is_file():
-        raise HTTPException(status_code=404, detail=f"Voice source set not found: {source_set_id}")
+        raise UiError(404, f"Voice source set not found: {source_set_id}", "errors.sourceSet", source_set_id)
     payload = read_json(manifest_path, default={})
     if not isinstance(payload, dict):
         raise HTTPException(status_code=500, detail=f"Voice source set manifest is invalid: {source_set_id}")
@@ -202,7 +203,7 @@ def import_voice_source_files(
     filter_extreme_durations: bool = False,
 ) -> dict[str, Any]:
     if not file_paths:
-        raise HTTPException(status_code=400, detail="No files provided")
+        raise UiError(400, "No files provided", "errors.noFiles")
 
     # Resolve the target set: append to an existing one when source_set_id points
     # at a stored manifest, otherwise create a fresh set.
@@ -297,7 +298,7 @@ def import_voice_source_files(
     if not clips:
         if existing_manifest is None:
             shutil.rmtree(target_dir, ignore_errors=True)
-        raise HTTPException(status_code=400, detail="No supported audio files found in selection")
+        raise UiError(400, "No supported audio files found in selection", "errors.noAudio")
 
     all_clips = existing_clips + clips
 
@@ -337,7 +338,7 @@ def add_library_voices_to_pool(source_set_id: str, voice_ids: list[str]) -> dict
     labelled by their library display name. Mirrors the append behaviour of
     import_voice_source_files but sources from the managed voice library."""
     if not voice_ids:
-        raise HTTPException(status_code=400, detail="No voices provided")
+        raise UiError(400, "No voices provided", "errors.noVoices")
 
     library_index = {str(item["id"]): item for item in list_voice_library_items()}
 
@@ -396,7 +397,7 @@ def add_library_voices_to_pool(source_set_id: str, voice_ids: list[str]) -> dict
     if not clips:
         if existing_manifest is None:
             shutil.rmtree(target_dir, ignore_errors=True)
-        raise HTTPException(status_code=400, detail="No library voices could be added")
+        raise UiError(400, "No library voices could be added", "errors.addVoices")
 
     all_clips = existing_clips + clips
     label = str(existing_manifest.get("label") or "테스트 음원") if existing_manifest else "테스트 음원"
@@ -473,14 +474,14 @@ def get_voice_source_audio_path(source_set_id: str, relative_path: str) -> Path:
     _load_source_set(source_set_id)
     path = _safe_child_path(VOICE_SOURCE_SETS_DIR / source_set_id / "files", relative_path)
     if not path.is_file():
-        raise HTTPException(status_code=404, detail="Voice source audio not found")
+        raise UiError(404, "Voice source audio not found", "errors.sourceAudio")
     return path
 
 
 def get_voice_test_run_audio_path(run_id: str, relative_path: str) -> Path:
     path = _safe_child_path(VOICE_TEST_RUNS_DIR / run_id / "outputs", relative_path)
     if not path.is_file():
-        raise HTTPException(status_code=404, detail="Voice test audio not found")
+        raise UiError(404, "Voice test audio not found", "errors.testAudio")
     return path
 
 
@@ -494,7 +495,7 @@ def stream_voice_test_run(
     source_set = _load_source_set(source_set_id)
     requested_clip_ids = [str(clip_id) for clip_id in clip_ids if str(clip_id).strip()]
     if not requested_clip_ids:
-        raise HTTPException(status_code=400, detail="At least one reference clip is required")
+        raise UiError(400, "At least one reference clip is required", "errors.requireClip")
     if len(set(requested_clip_ids)) != len(requested_clip_ids):
         raise HTTPException(status_code=400, detail="Reference clip ids must be unique")
 
@@ -514,7 +515,7 @@ def stream_voice_test_run(
     ]
     normalized_texts = [str(text or "").strip() for text in texts if str(text or "").strip()]
     if not normalized_texts:
-        raise HTTPException(status_code=400, detail="At least one test text is required")
+        raise UiError(400, "At least one test text is required", "errors.testText")
 
     reference_paths: list[str] = []
     raw_reference_seconds = 0.0
@@ -522,10 +523,10 @@ def stream_voice_test_run(
         clip_id = str(clip["id"])
         ref_audio = str(clip.get("source_path") or "").strip()
         if not ref_audio:
-            raise HTTPException(status_code=400, detail=f"Reference clip has no source audio: {clip_id}")
+            raise UiError(400, f"Reference clip has no source audio: {clip_id}", "errors.missingSource", clip_id)
         ref_path = Path(ref_audio)
         if not ref_path.is_file():
-            raise HTTPException(status_code=400, detail=f"Reference clip audio is missing: {clip_id}")
+            raise UiError(400, f"Reference clip audio is missing: {clip_id}", "errors.missingClip", clip_id)
         reference_paths.append(str(ref_path))
         duration_sec = clip.get("duration_sec")
         if duration_sec is None:
@@ -623,7 +624,7 @@ def stream_voice_test_run(
 
     lock_acquired = acquire_tts_generation_slot(blocking=False)
     if not lock_acquired:
-        raise HTTPException(status_code=409, detail="Another TTS generation job is already running")
+        raise UiError(409, "Another TTS generation job is already running", "errors.busy")
     try:
         worker_result = yield from iter_tts_worker_events(
             worker_count=requested_worker_count,

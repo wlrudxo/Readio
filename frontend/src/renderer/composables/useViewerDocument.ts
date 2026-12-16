@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { reactive, ref, shallowRef, watch, type ComputedRef } from "vue";
 import { fetchJson } from "../lib/api";
 import { useViewerSettingsStore } from "../store/viewerSettingsStore";
@@ -44,7 +45,7 @@ async function fetchViewerDocument(bookId: string, invalidationToken: string) {
   const request = fetchJson<ReaderDocumentPayload>(
     `/books/${encodeURIComponent(normalizedBookId)}/viewer/document`,
     undefined,
-    "본문을 불러오지 못했습니다.",
+    t("document.couldNotLoadText"),
   );
   pendingDocumentRequests.set(requestKey, request);
   try {
@@ -104,7 +105,7 @@ export function useViewerDocument(options: UseViewerDocumentOptions) {
       documentPayload.value = null;
       documentError.value = error instanceof Error
         ? error.message
-        : "단일 문서 뷰어 데이터를 불러오지 못했습니다.";
+        : t("document.couldNotLoadSingleDocumentView");
     } finally {
       if (
         normalizeBookId(options.bookId.value) === normalizedBookId

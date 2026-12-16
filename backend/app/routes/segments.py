@@ -1,7 +1,8 @@
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Query
 
+from ..ui_error import UiError
 from ..services.segment_service import get_segments as load_segments
 from ..services.segment_service import get_segment_view
 from ..services.segment_service import summarize_generated_audio
@@ -45,8 +46,6 @@ def _build_generation_settings_query(
     }
     provided = {key: value for key, value in raw.items() if value is not None}
     return provided or None
-
-
 
 
 @router.get("")
@@ -136,7 +135,7 @@ def get_segments_status_index_route(
             generation_settings=generation_settings,
         )
         if selected_item is None:
-            raise HTTPException(status_code=404, detail=f"Segment {selected_segment_no} not found")
+            raise UiError(404, f"Segment {selected_segment_no} not found", "errors.segmentMissing", selected_segment_no)
     else:
         items = get_segments_status_index(book_id, generation_settings=generation_settings)
     return {

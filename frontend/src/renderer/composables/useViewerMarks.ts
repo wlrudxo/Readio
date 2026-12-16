@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { computed, type Ref } from "vue";
 import type { ScrapCategory, ViewerBookmark } from "../lib/api";
 import { normalizeViewerSegmentNo, resolveReaderSegmentNosForUids, type ReaderSegmentLocationIndex } from "../lib/readerLocation";
@@ -36,14 +37,14 @@ export function useViewerMarks(options: UseViewerMarksOptions) {
     if (normalizedSegmentNo === null) return;
     const segmentLocation = options.segmentLocationIndex.value.byNo.get(normalizedSegmentNo);
     if (!segmentLocation?.segmentUid) {
-      options.toastStore.pushToast({ type: "error", message: "북마크 위치를 확인하지 못했습니다.", durationMs: 2600 });
+      options.toastStore.pushToast({ type: "error", message: t("marks.couldNotLocateBookmark"), durationMs: 2600 });
       return;
     }
     const existingBookmark = findBookmarkBySegmentUid(segmentLocation.segmentUid);
     try {
       if (existingBookmark) {
         await removeBookmark(existingBookmark.id);
-        options.toastStore.pushToast({ type: "success", message: "북마크를 해제했습니다.", durationMs: 1600 });
+        options.toastStore.pushToast({ type: "success", message: t("marks.bookmarkRemoved"), durationMs: 1600 });
         return;
       }
       const playing = options.playback.currentSegmentNo === segmentLocation.segmentNo;
@@ -52,9 +53,9 @@ export function useViewerMarks(options: UseViewerMarksOptions) {
         text: options.findSegmentText(segmentLocation.segmentNo),
         offset_ms: playing ? Math.round(options.playback.segmentRelativeTimeSec * 1000) : 0,
       }, { path: segmentLocation.path, segmentNo: segmentLocation.segmentNo, segmentUid: segmentLocation.segmentUid });
-      options.toastStore.pushToast({ type: "success", message: "북마크를 추가했습니다.", durationMs: 1600 });
+      options.toastStore.pushToast({ type: "success", message: t("marks.bookmarkAdded"), durationMs: 1600 });
     } catch (error) {
-      failed(error, "북마크 변경 실패");
+      failed(error, t("marks.bookmarkUpdateFailed"));
     }
   }
 
@@ -63,7 +64,7 @@ export function useViewerMarks(options: UseViewerMarksOptions) {
     const resolvedLocation = mark.resolved_location;
     if (resolvedLocation?.stale) {
       options.positionLog.error("bookmark-location-stale", { bookmarkId: mark.id, segmentUid: mark.segment_uid, reason: resolvedLocation.reason });
-      options.toastStore.pushToast({ type: "error", message: "이 문장은 현재 문서에서 찾을 수 없습니다.", durationMs: 2600 });
+      options.toastStore.pushToast({ type: "error", message: t("marks.sentenceMissingInCurrentDocument"), durationMs: 2600 });
       return;
     }
     const segmentNo = normalizeViewerSegmentNo(resolvedLocation?.segment_no);
@@ -86,18 +87,18 @@ export function useViewerMarks(options: UseViewerMarksOptions) {
   async function removeBookmarkWithToast(bookmarkId: string) {
     try {
       await removeBookmark(bookmarkId);
-      options.toastStore.pushToast({ type: "success", message: "북마크를 해제했습니다.", durationMs: 1800 });
+      options.toastStore.pushToast({ type: "success", message: t("marks.bookmarkRemoved"), durationMs: 1800 });
     } catch (error) {
-      failed(error, "북마크 해제 실패");
+      failed(error, t("marks.bookmarkRemovalFailed"));
     }
   }
 
   async function updateScrapWithToast(scrapId: string, category: ScrapCategory, note: string) {
-    try { await updateScrap(scrapId, category, note); } catch (error) { failed(error, "스크랩 수정 실패"); }
+    try { await updateScrap(scrapId, category, note); } catch (error) { failed(error, t("marks.clipUpdateFailed")); }
   }
 
   async function removeScrapWithToast(scrapId: string) {
-    try { await removeScrap(scrapId); } catch (error) { failed(error, "스크랩 해제 실패"); }
+    try { await removeScrap(scrapId); } catch (error) { failed(error, t("marks.clipRemovalFailed")); }
   }
 
   return {

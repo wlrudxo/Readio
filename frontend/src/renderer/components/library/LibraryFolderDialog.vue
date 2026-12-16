@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from "../../i18n";
 import { Folder, FolderPlus } from "lucide-vue-next";
 import { nextTick, onMounted, ref } from "vue";
 
@@ -35,7 +36,7 @@ onMounted(async () => {
   <div class="fixed inset-0 z-40 flex items-center justify-center bg-black/45 px-4" @click.self="emit('close')">
     <div class="w-full max-w-sm rounded-xl border border-border bg-card p-4 shadow-2xl" @click.stop>
       <h2 class="text-sm font-bold text-foreground">
-        {{ mode === "rename" ? "폴더 이름 변경" : `${bookCount}권을 폴더로 이동` }}
+        {{ mode === "rename" ? t("libraryFolderDialog.renameFolder") : t("libraryFolderDialog.moveBooksToFolder", bookCount) }}
       </h2>
 
       <div v-if="mode === 'move' && folders.length" class="mt-3 max-h-64 space-y-0.5 overflow-y-auto">
@@ -63,7 +64,7 @@ onMounted(async () => {
           <input
             ref="nameInput"
             v-model="name"
-            :placeholder="mode === 'move' ? '새 폴더 이름' : '폴더 이름'"
+            :placeholder="mode === 'move' ? t('libraryFolderDialog.newFolderName') : t('libraryFolderDialog.folderName')"
             class="h-9 w-full rounded-md border border-border/80 bg-card pr-3 text-sm outline-none focus:border-primary"
             :class="mode === 'move' ? 'pl-8' : 'pl-3'"
           >
@@ -73,7 +74,7 @@ onMounted(async () => {
           class="h-9 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50"
           :disabled="!name.trim()"
         >
-          {{ mode === "rename" ? "변경" : "만들기" }}
+          {{ mode === "rename" ? t("libraryFolderDialog.change") : t("libraryFolderDialog.create") }}
         </button>
       </form>
     </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from "../../i18n";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { TtsSegmentViewItem } from "./ViewerWorkspaceProduction.types";
 import type { ReaderDocumentSection, ReaderSegmentNoIndexItem } from "../../types/viewer";
@@ -376,7 +377,7 @@ onBeforeUnmount(() => {
       class="absolute bottom-6 left-1/2 z-30 -translate-x-1/2 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow"
       @click="resumePlaybackFollow"
     >
-      현재 재생 문장으로 복귀
+      {{ t("scrollSurface.returnToCurrentSentence") }}
     </button>
     <div
       ref="scrollRef"

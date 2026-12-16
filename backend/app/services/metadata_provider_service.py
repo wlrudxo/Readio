@@ -19,6 +19,7 @@ from xml.etree import ElementTree as ET
 
 from fastapi import HTTPException
 
+from ..ui_error import UiError
 from . import metadata_fields as fields
 from . import project_service
 from .metadata_fields import normalize_isbn
@@ -66,7 +67,7 @@ def regenerate_book_metadata(book_id: str, *, lookup: bool = True) -> dict[str, 
     book = project_service.load_book(book_id)
     paths = project_service.get_book_paths(book["id"])
     if not paths.epub.exists():
-        raise HTTPException(status_code=404, detail=f"EPUB not found for book: {book_id}")
+        raise UiError(404, f"EPUB not found for book: {book_id}", "errors.originalMissing", book_id)
 
     seed = _read_seed(paths.epub, fallback_title=book.get("title"))
     result = _lookup_metadata(seed) if lookup else _offline_lookup(seed)

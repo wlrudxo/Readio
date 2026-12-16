@@ -6,6 +6,7 @@ from typing import Any
 
 from fastapi import HTTPException
 
+from ..ui_error import UiError
 from ..config import GLOBAL_TTS_RULES_PATH
 from ..services.project_service import get_book_paths, load_book
 from ..services.project_state_service import acquire_project_operation
@@ -201,6 +202,8 @@ def _validate_rule_patterns(items: list[dict[str, Any]]) -> None:
             scope = "전역" if rule["scope"] == RULE_SCOPE_GLOBAL else "책"
             raise HTTPException(status_code=400, detail={
                 "message": f"{scope} 읽기 규칙 {row}행 ({rule['pattern']}) 오류 · {exc}",
+                "ui": {"code": "rules.global" if rule["scope"] == RULE_SCOPE_GLOBAL else "rules.book",
+                       "params": [row, rule["pattern"], str(exc)]},
                 "scope": rule["scope"], "row": row, "id": rule.get("id"),
             }) from exc
 
@@ -262,7 +265,7 @@ def book_rule_candidate(
     modes = []
     for pattern, replace in changes:
         if not pattern:
-            raise HTTPException(status_code=400, detail="A TTS rule pattern cannot be empty")
+            raise UiError(400, "A TTS rule pattern cannot be empty", "errors.emptyPattern")
         if action == "add":
             if any(rule["pattern"] == pattern for rule in [*global_rules["items"], *items]):
                 raise HTTPException(status_code=409, detail=f"a TTS rule for {pattern!r} already exists")

@@ -11,8 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from fastapi import HTTPException
-
+from ..ui_error import UiError, error_message
 from .project_service import BookPaths, get_book_paths
 from .tts_runtime_service import create_tts_job_dir, plan_synthesis_batches, remove_tts_job_dir
 from ..utils.files import read_json, write_json
@@ -60,11 +59,11 @@ class TtsJobRegistry:
         with self._lock:
             job = self._jobs.get(job_id)
             if job is None or job.book_id != book_id or job.finished:
-                raise HTTPException(status_code=404, detail="TTS job is not active")
+                raise UiError(404, "TTS job is not active", "errors.notActive")
             cancel_flag_path = job.cancel_flag_path
 
             if cancel_flag_path is None:
-                raise HTTPException(status_code=409, detail="TTS job is not ready to cancel yet")
+                raise UiError(409, "TTS job is not ready to cancel yet", "errors.cannotStop")
             # Finish must wait for the flag write before removing this run directory.
             cancel_flag_path.parent.mkdir(parents=True, exist_ok=True)
             cancel_flag_path.write_text("cancelled\n", encoding="utf-8")
@@ -341,6 +340,8 @@ def mark_tts_generation_run_failed(
         "type": type(error).__name__,
         "message": str(detail_message or error),
     }
+    if isinstance(error, UiError):
+        error_payload.update(error_message(error))
     if isinstance(detail, dict):
         error_payload["detail"] = detail
         if detail.get("code"):

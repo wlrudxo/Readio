@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { computed, onBeforeUnmount, ref, shallowRef, watch, type Ref } from "vue";
 import { apiUrl, getAudioPlayback, type AudioPlaybackManifest } from "../lib/api";
 import { normalizeViewerSegmentNo } from "../lib/readerLocation";
@@ -346,7 +347,7 @@ export function useTimelineAudioPlayer(options: UseTimelineAudioPlayerOptions) {
       if (generation !== sourceGeneration) return;
     } catch (error) {
       if (generation !== sourceGeneration) return;
-      audioLoadError.value = error instanceof Error ? error.message : "오디오를 재생하지 못했습니다.";
+      audioLoadError.value = error instanceof Error ? error.message : t("timelineAudioPlayer.couldNotPlayAudio");
       isPlaying.value = false;
     }
   }
@@ -406,7 +407,7 @@ export function useTimelineAudioPlayer(options: UseTimelineAudioPlayerOptions) {
       return true;
     }
 
-    rejectSeekWaiter("새 탐색 요청이 시작되었습니다.");
+    rejectSeekWaiter(t("timelineAudioPlayer.newSeekStarted"));
     try {
       await new Promise<void>((resolve, reject) => {
         seekWaiter = { generation, targetSec: normalized, resolve, reject };
@@ -444,13 +445,13 @@ export function useTimelineAudioPlayer(options: UseTimelineAudioPlayerOptions) {
   ) {
     cancelGap();
     if (!media.audio_url) {
-      audioLoadError.value = "음성 경로가 없습니다.";
+      audioLoadError.value = t("timelineAudioPlayer.audioPathMissing");
       return false;
     }
     const generation = sourceGeneration + 1;
     sourceGeneration = generation;
-    rejectMetadataWaiter("오디오 소스가 변경되었습니다.");
-    rejectSeekWaiter("오디오 소스가 변경되었습니다.");
+    rejectMetadataWaiter(t("timelineAudioPlayer.audioSourceChanged"));
+    rejectSeekWaiter(t("timelineAudioPlayer.audioSourceChanged"));
     audio.pause();
     stopProgressLoop();
     isPlaying.value = false;
@@ -473,7 +474,7 @@ export function useTimelineAudioPlayer(options: UseTimelineAudioPlayerOptions) {
       });
     } catch (error) {
       if (generation !== sourceGeneration) return false;
-      audioLoadError.value = error instanceof Error ? error.message : "오디오 메타데이터를 불러오지 못했습니다.";
+      audioLoadError.value = error instanceof Error ? error.message : t("timelineAudioPlayer.couldNotLoadAudioMetadata");
       isLoading.value = false;
       return false;
     }
@@ -512,8 +513,8 @@ export function useTimelineAudioPlayer(options: UseTimelineAudioPlayerOptions) {
 
     const generation = sourceGeneration + 1;
     sourceGeneration = generation;
-    rejectMetadataWaiter("오디오 소스가 변경되었습니다.");
-    rejectSeekWaiter("오디오 소스가 변경되었습니다.");
+    rejectMetadataWaiter(t("timelineAudioPlayer.audioSourceChanged"));
+    rejectSeekWaiter(t("timelineAudioPlayer.audioSourceChanged"));
     stopProgressLoop();
 
     const previous = audio;
@@ -656,7 +657,7 @@ export function useTimelineAudioPlayer(options: UseTimelineAudioPlayerOptions) {
 
   function handleError() {
     if (!sourceMatches()) return;
-    const message = audio.error?.message || "음성을 불러오지 못했습니다.";
+    const message = audio.error?.message || t("timelineAudioPlayer.couldNotLoadAudio");
     audioLoadError.value = message;
     isLoading.value = false;
     isPlaying.value = false;
@@ -752,7 +753,7 @@ export function useTimelineAudioPlayer(options: UseTimelineAudioPlayerOptions) {
     } catch (error) {
       console.error(error);
       if (generation !== manifestLoadGeneration) return;
-      mediaItemsError.value = error instanceof Error ? error.message : "챕터 재생 정보를 불러오지 못했습니다.";
+      mediaItemsError.value = error instanceof Error ? error.message : t("timelineAudioPlayer.couldNotLoadChapterPlaybackData");
     } finally {
       if (generation === manifestLoadGeneration) loadingMediaItems.value = false;
     }
@@ -763,7 +764,7 @@ export function useTimelineAudioPlayer(options: UseTimelineAudioPlayerOptions) {
       const gap = pausedGap;
       pausedGap = null;
       if (nextMedia.value?.media_uid !== gap.mediaUid) {
-        audioLoadError.value = "일시정지한 문장 사이 구간이 변경되었습니다. 문장을 다시 선택해 주세요.";
+        audioLoadError.value = t("timelineAudioPlayer.pausedGapChangedSelectASentence");
         return;
       }
       await transitionToNextMedia(gap.durationMs);
@@ -820,8 +821,8 @@ export function useTimelineAudioPlayer(options: UseTimelineAudioPlayerOptions) {
   function clearPlayer() {
     cancelGap();
     sourceGeneration += 1;
-    rejectMetadataWaiter("플레이어가 초기화되었습니다.");
-    rejectSeekWaiter("플레이어가 초기화되었습니다.");
+    rejectMetadataWaiter(t("timelineAudioPlayer.playerReset"));
+    rejectSeekWaiter(t("timelineAudioPlayer.playerReset"));
     stopProgressLoop();
     audio.pause();
     audio.removeAttribute("src");
@@ -874,7 +875,7 @@ export function useTimelineAudioPlayer(options: UseTimelineAudioPlayerOptions) {
     const targetMedia = findMediaForSegment(segmentNo);
     if (!targetMedia) {
       pause();
-      audioLoadError.value = `선택한 문장 ${segmentNo}의 생성 음원이 없습니다.`;
+      audioLoadError.value = t("timelineAudioPlayer.noAudioForSentence", segmentNo);
       return;
     }
     audioLoadError.value = "";

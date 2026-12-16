@@ -22,12 +22,12 @@ import java.util.UUID
 
 data class Bookmark(val id: String, val chapterId: String, val positionMs: Long, val label: String,
     val createdAt: Long, val anchor: SentenceAnchor, val resolved: Boolean = true)
-enum class ScrapCategory(val label: String) { UNKNOWN("모르는 문장"), AUDIO_ISSUE("음성 오류") }
+enum class ScrapCategory(@androidx.annotation.StringRes val label: Int) { UNKNOWN(R.string.clip_unknown), AUDIO_ISSUE(R.string.clip_audio) }
 data class Scrap(val id: String, val segmentUid: String, val text: String, val chapterTitle: String,
     val category: ScrapCategory, val note: String, val createdAt: Long, val position: ResolvedPosition?)
 data class Book(val id: String, val title: String, val chapters: List<Chapter>, val chapterId: String,
     val positionMs: Long, val speed: Float, val lastPlayed: Long, val bookmarks: List<Bookmark>,
-    val packageVersion: Int, val cover: String?, val anchor: SentenceAnchor?, val positionError: String? = null,
+    val packageVersion: Int, val cover: String?, val anchor: SentenceAnchor?, @androidx.annotation.StringRes val positionError: Int? = null,
     val opened: Boolean = false, val scraps: List<Scrap> = emptyList(), val readingUid: String? = null,
     val lastOpened: Long = 0, val description: String? = null, val notesFile: String? = null) {
     val hasAudio: Boolean get() = chapters.any { it.audio != null }
@@ -78,7 +78,7 @@ class BooksApplication : Application() {
     val playerSettings by lazy { PlayerSettings(this) }
     val googleDrive by lazy { if (BuildConfig.DRIVE_ENABLED) GoogleDriveAccount(this) else null }
     val sync by lazy { googleDrive?.let { ListeningSync.googleDrive(this, library, it) }
-        ?: ListeningSync(library, getSharedPreferences("listening_sync", MODE_PRIVATE), DisabledDrive) }
+        ?: ListeningSync(resources, library, getSharedPreferences("listening_sync", MODE_PRIVATE), DisabledDrive) }
     val cloud by lazy { CloudLibrary(this, library, googleDrive?.let { GoogleDriveLibrarySource(it) } ?: DisabledDrive) }
 }
 
@@ -115,7 +115,7 @@ class LibraryRepository(private val context: Context, private val root: File = F
         root.mkdirs()
         val db = SQLiteDatabase.openOrCreateDatabase(File(root, "library.sqlite3"), null)
         try {
-            require(db.version in setOf(0, 4)) { "지원하지 않는 Readio DB 버전" }
+            require(db.version in setOf(0, 4)) { context.getString(R.string.db_version) }
             if (db.version == 0) {
                 db.execSQL("CREATE TABLE packages (id TEXT PRIMARY KEY, version INTEGER NOT NULL, digest TEXT NOT NULL)")
                 db.execSQL("""CREATE TABLE listening_records (book_id TEXT NOT NULL, kind TEXT NOT NULL, record_id TEXT NOT NULL,
@@ -128,9 +128,9 @@ class LibraryRepository(private val context: Context, private val root: File = F
                     val id = rows.getString(0)
                     val version = rows.getInt(1)
                     val manifest = packageFile(versionDir(id, version), "manifest.json")
-                    check(manifest.isFile) { "패키지 본문 정보가 없습니다: $id v$version" }
+                    check(manifest.isFile) { context.getString(R.string.manifest_missing, id, version) }
                     val item = decodePackage(JSONObject(manifest.readText(Charsets.UTF_8)))
-                    check(item.id == id && item.version == version) { "패키지 등록 정보와 파일이 다릅니다: $id v$version" }
+                    check(item.id == id && item.version == version) { context.getString(R.string.manifest_mismatch, id, version) }
                     contents[id] = item
                 }
             }
@@ -213,33 +213,33 @@ class LibraryRepository(private val context: Context, private val root: File = F
     suspend fun importPackage(uri: Uri, expected: Pair<String, Int>? = null, onProgress: (String) -> Unit = {}): Book = withContext(Dispatchers.IO) {
         load()
         val staging = File(root, "import-${UUID.randomUUID()}")
-        check(staging.mkdirs()) { "패키지 임시 폴더 생성 실패" }
+        check(staging.mkdirs()) { context.getString(R.string.staging_failed) }
         try {
-            val input = context.contentResolver.openInputStream(uri) ?: error("패키지를 열 수 없습니다.")
-            extractPackage(input, staging, onProgress)
+            val input = context.contentResolver.openInputStream(uri) ?: error(context.getString(R.string.package_open_failed))
+            extractPackage(input, staging) { onProgress(context.getString(R.string.import_progress, it)) }
             val incoming = validatePackage(staging)
-            require(expected == null || expected == (incoming.id to incoming.version)) { "카탈로그와 패키지의 책 ID 또는 버전이 다릅니다." }
+            require(expected == null || expected == (incoming.id to incoming.version)) { context.getString(R.string.catalog_mismatch) }
             val digest = packageDigest(staging)
             mutex.withLock {
                 val old = contents[incoming.id]
                 if (old != null) {
-                    require(incoming.version >= old.version) { "이전 버전의 패키지로 되돌릴 수 없습니다." }
+                    require(incoming.version >= old.version) { context.getString(R.string.package_downgrade) }
                     if (incoming.version == old.version) {
                         val existingDigest = database!!.rawQuery("SELECT digest FROM packages WHERE id=?", arrayOf(incoming.id)).use { it.moveToFirst(); it.getString(0) }
-                        require(existingDigest == digest) { "같은 버전인데 내용이 다른 패키지입니다." }
+                        require(existingDigest == digest) { context.getString(R.string.package_conflict) }
                         return@withLock mutableBooks.value.single { it.id == incoming.id }
                     }
                     require(incoming.chapters.filter { it.audio != null }.map { it.id }
-                        .containsAll(old.chapters.filter { it.audio != null }.map { it.id })) { "기존 오디오 챕터가 빠진 패키지입니다. 누적 버전을 가져오세요." }
+                        .containsAll(old.chapters.filter { it.audio != null }.map { it.id })) { context.getString(R.string.missing_audio_update) }
                 }
                 val destination = versionDir(incoming.id, incoming.version)
                 var moved = false
                 if (destination.exists()) {
                     // Recovery of a crash between the directory rename and DB commit.
-                    require(packageDigest(destination) == digest) { "미등록된 동일 버전 파일의 내용이 다릅니다." }
+                    require(packageDigest(destination) == digest) { context.getString(R.string.unregistered_conflict) }
                 } else {
                     destination.parentFile!!.mkdirs()
-                    check(staging.renameTo(destination)) { "패키지를 저장하지 못했습니다. 여유 공간을 확인하세요." }
+                    check(staging.renameTo(destination)) { context.getString(R.string.package_save_failed) }
                     moved = true
                 }
                 try {
@@ -264,7 +264,7 @@ class LibraryRepository(private val context: Context, private val root: File = F
         check(db.insertWithOnConflict("listening_records", null, ContentValues().apply {
             put("book_id", bookId); put("kind", kind); put("record_id", recordId)
             put("value", value.toString()); put("updated_at", stamp); put("deleted", if (deleted) 1 else 0)
-        }, SQLiteDatabase.CONFLICT_REPLACE) != -1L) { "감상 기록 저장 실패" }
+        }, SQLiteDatabase.CONFLICT_REPLACE) != -1L) { context.getString(R.string.record_save_failed) }
     }
 
     private fun records(bookId: String? = null): List<ListeningRecord> {
@@ -309,7 +309,7 @@ class LibraryRepository(private val context: Context, private val root: File = F
             position?.chapterId ?: content.chapters.first().id, position?.positionMs ?: 0,
             device.optDouble("speed", 1.0).toFloat(), device.optLong("lastPlayed", 0), bookmarks, content.version,
             content.cover, anchor,
-            if (anchor != null && position == null) "저장된 문장을 이 버전에서 재생할 수 없습니다. 목차에서 직접 선택하세요." else null,
+            if (anchor != null && position == null) R.string.saved_unplayable else null,
             device.optBoolean("opened", false), scraps, of("reading").singleOrNull()?.value?.getString("segment_uid"),
             device.optLong("lastOpened", 0), content.description, content.notesFile)
     }
@@ -318,7 +318,7 @@ class LibraryRepository(private val context: Context, private val root: File = F
         withContext(Dispatchers.IO) {
             mutex.withLock {
                 loadLocked()
-                val content = contents[bookId] ?: error("책 ID가 없습니다: $bookId")
+                val content = contents[bookId] ?: error(context.getString(R.string.book_id_unknown, bookId))
                 val result = block(database!!, content, records(bookId))
                 refreshBook(content)
                 result
@@ -340,7 +340,7 @@ class LibraryRepository(private val context: Context, private val root: File = F
             loadLocked()
             val content = contents.getValue(bookId)
             require(content.version == version && content.chapters.any { chapter -> chapter.segments.any { it.uid == uid } }) {
-                "읽기 위치의 패키지 버전 또는 문장 UID가 다릅니다."
+                context.getString(R.string.reading_mismatch)
             }
             if (mutableBooks.value.first { it.id == bookId }.readingUid == uid) return@withLock
             val previous = records(bookId).singleOrNull { it.kind == "reading" }
@@ -350,8 +350,8 @@ class LibraryRepository(private val context: Context, private val root: File = F
     }
 
     private fun positionAnchor(content: PackageContent, position: SavedPosition): SentenceAnchor {
-        require(content.version == position.packageVersion) { "패키지가 갱신되었습니다. 새 버전에서 다시 재생하세요." }
-        require(position.speed.isFinite() && position.speed in 0.5f..3f) { "잘못된 재생 속도" }
+        require(content.version == position.packageVersion) { context.getString(R.string.playback_changed) }
+        require(position.speed.isFinite() && position.speed in 0.5f..3f) { context.getString(R.string.invalid_speed) }
         return anchorAt(content.chapters.single { it.id == position.chapterId }, position.positionMs)
     }
 
@@ -378,7 +378,7 @@ class LibraryRepository(private val context: Context, private val root: File = F
 
     /** A reading bookmark: the sentence at the top of the page, with no audio offset. */
     suspend fun bookmarkSentence(bookId: String, version: Int, uid: String, createdAt: Long = System.currentTimeMillis()) = change(bookId) { db, content, _ ->
-        require(content.version == version) { "패키지가 갱신되었습니다. 쪽을 다시 열어 주세요." }
+        require(content.version == version) { context.getString(R.string.page_changed) }
         val id = UUID.randomUUID().toString()
         val text = content.chapters.flatMap { it.segments }.single { it.uid == uid }.text
         putRecord(db, bookId, "bookmark", id, JSONObject().put("id", id).put("segment_uid", uid)
@@ -395,13 +395,13 @@ class LibraryRepository(private val context: Context, private val root: File = F
     }
 
     suspend fun renameBook(bookId: String, title: String) = change(bookId) { db, _, records ->
-        require(title.isNotBlank() && title.trim().length <= 200) { "책 제목은 1~200자로 입력하세요." }
+        require(title.isNotBlank() && title.trim().length <= 200) { context.getString(R.string.invalid_title) }
         putRecord(db, bookId, DEVICE_KIND, "state", deviceState(records).put("title", title.trim()))
     }
 
     suspend fun saveScrap(bookId: String, version: Int, uid: String, category: ScrapCategory, note: String) =
         change(bookId) { db, content, records ->
-            require(content.version == version) { "패키지가 갱신되었습니다. 문장을 다시 선택하세요." }
+            require(content.version == version) { context.getString(R.string.sentence_changed) }
             val chapter = content.chapters.single { chapter -> chapter.segments.any { it.uid == uid } }
             val existing = records.find { it.kind == "scrap" && it.value.getString("segment_uid") == uid }
             val id = existing?.recordId ?: UUID.randomUUID().toString()
@@ -426,7 +426,7 @@ class LibraryRepository(private val context: Context, private val root: File = F
     suspend fun deleteBook(bookId: String) = withContext(Dispatchers.IO) {
         mutex.withLock {
             loadLocked()
-            require(contents.containsKey(bookId)) { "삭제할 책이 없습니다." }
+            require(contents.containsKey(bookId)) { context.getString(R.string.delete_book_missing) }
             database!!.delete("packages", "id=?", arrayOf(bookId))
             contents.remove(bookId)
             installedBytes.remove(bookId)
@@ -507,21 +507,21 @@ class LibraryRepository(private val context: Context, private val root: File = F
     /** Share of the whole book and the sentence's segment number, e.g. `47.3% · 세그먼트 1234`. */
     private fun positionLabel(content: PackageContent?, value: JSONObject, kind: String): String {
         val uid = value.getString("segment_uid")
-        if (content == null) return "문장 $uid"
+        if (content == null) return context.getString(R.string.sentence_uid, uid)
         if (kind == "reading") {
             val segments = content.chapters.flatMap { it.segments }
             val index = segments.indexOfFirst { it.uid == uid }
-            if (index < 0) return "이 버전에 없는 문장"
+            if (index < 0) return context.getString(R.string.sentence_missing)
             val total = content.chapters.sumOf { it.characterCount }
             val before = segments.take(index).sumOf { it.text.codePointCount(0, it.text.length) }
-            return "%.1f%% · 세그먼트 %d".format(if (total == 0) 0.0 else before * 100.0 / total, segments[index].number)
+            return context.getString(R.string.segment_position, if (total == 0) 0.0 else before * 100.0 / total, segments[index].number)
         }
         val position = content.resolvePlayback(SentenceAnchor(uid, value.getLong("offset_ms")))
-            ?: return "이 버전에서 재생할 수 없는 문장"
+            ?: return context.getString(R.string.unplayable)
         val index = content.chapters.indexOfFirst { it.id == position.chapterId }
         val elapsed = content.chapters.take(index).sumOf { it.durationMs } + position.positionMs
         val number = content.chapters[index].segments.single { it.uid == uid }.number
-        return "%.1f%% · 세그먼트 %d".format(elapsed * 100.0 / content.chapters.sumOf { it.durationMs }, number)
+        return context.getString(R.string.segment_position, elapsed * 100.0 / content.chapters.sumOf { it.durationMs }, number)
     }
 
     /** An explicit choice is a new edit, even if playback advanced while the question was visible. */

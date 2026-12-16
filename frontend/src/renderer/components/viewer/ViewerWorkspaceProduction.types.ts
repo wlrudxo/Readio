@@ -131,6 +131,8 @@ export type TtsJobManifestSummary = {
   published_segments?: string[];
   run_dir_removed?: boolean;
   error?: {
+    ui?: import("../../i18n").UiMessage;
+    detail?: { ui?: import("../../i18n").UiMessage };
     type?: string;
     message?: string;
   } | null;

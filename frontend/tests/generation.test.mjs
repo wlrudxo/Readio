@@ -1,3 +1,4 @@
+import * as i18n from "../src/renderer/i18n.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -14,7 +15,7 @@ function load(file, mocks, globals = {}) {
   }).outputText;
   const exports = {};
   vm.runInNewContext(code, {
-    exports, crypto, URLSearchParams, require: key => mocks[key], console: { error() {} },
+    exports, crypto, URLSearchParams, require: key => key.endsWith("/i18n") ? i18n : mocks[key], console: { error() {} },
     window: { setTimeout() {}, clearTimeout() {} }, ...globals,
   });
   return exports;
@@ -57,8 +58,8 @@ test("failed or stale cast and combined rule reads cannot replace the stored lis
   pending.splice(0).forEach(r => r.reject(Error("offline")));
   await tick();
   edit();
-  assert.match(cast.audiobookMessage.value, /실패/);
-  assert.match(rules.ttsRulesMessage.value, /실패/);
+  assert.equal(cast.audiobookMessage.value, i18n.t("productionCharacterCast.castLoadFailed"));
+  assert.equal(rules.ttsRulesMessage.value, i18n.t("productionTtsRules.readingRulesLoadFailed"));
   assert.equal(puts.length, 0);
   assert.equal(cast.audiobookCharacters.value.length + rules.ttsRules.value.length, 0);
   const retry = Promise.all([cast.loadAudiobookCharacters(), rules.loadTtsRules()]);
@@ -166,7 +167,7 @@ test("partial cancellation preserves actual counts and EOF without result fails 
     if (count < total) {
       assert.equal(progress.at(-1).cancelled, count);
       assert.ok(progress.every(event => !event.finish && event.completed !== total));
-    } else assert.match(progress.at(-1).finish, /20개/);
+    } else assert.equal(progress.at(-1).finish, i18n.t("segments.segmentsGenerated", 20));
   }
   for (const end of [[], [{ type: "error", message: "history failed" }]]) {
     const { segments, progress, refreshed } = viewer({
@@ -192,7 +193,7 @@ test("HTTP cancellation failure re-enables stop and a cancelled job never plays 
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   const exports = {};
-  vm.runInNewContext(code, { exports, progressStore: store, apiUrl: u => u, fetch: async () => new Response(null, { status: 409 }) });
+  vm.runInNewContext(code, { exports, t: i18n.t, progressStore: store, apiUrl: u => u, fetch: async () => new Response(null, { status: 409 }) });
   await exports.cancelJob(id, "/cancel");
   assert.equal(store.activeJobs.value[0].cancelling, false);
   store.cancelJob(id, 8);
@@ -220,7 +221,7 @@ test("cast additions fill unused keys and duplicate edits preserve the original 
   cast.persistCharacterKey(cast.audiobookCharacters.value[2].uiId, { target });
   assert.equal(target.value, "character-1");
   assert.equal(puts.length, 4);
-  assert.match(cast.audiobookMessage.value, /이미 사용/);
+  assert.ok(cast.audiobookMessage.value.startsWith(i18n.t("productionCharacterCast.keyAlreadyInUse", "")));
 });
 
 test("preview and planning wait for the latest blur, and failed rules block synthesis", async () => {

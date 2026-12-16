@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from "../../i18n";
 import {
   ArrowLeft,
   Minus,
@@ -36,7 +37,7 @@ function reloadViewer() {
     <div class="flex items-center gap-1.5">
       <RouterLink
         :to="{ path: '/library', query: { tab: canProduce ? 'studio' : 'audiobooks' } }"
-        aria-label="라이브러리로 돌아가기"
+        :aria-label="t('titleBar.backToLibrary')"
         class="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-card/70 hover:text-foreground"
       >
         <ArrowLeft :size="15" />
@@ -56,7 +57,7 @@ function reloadViewer() {
       <ListeningSyncButton />
       <button
         class="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-card/70 hover:text-foreground"
-        title="뷰어 새로고침"
+        :title="t('titleBar.refreshReader')"
         style="-webkit-app-region: no-drag"
         @click="reloadViewer"
       >
@@ -65,7 +66,7 @@ function reloadViewer() {
       <button
         class="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-card/70 hover:text-foreground"
         :class="leftSidebarOpen ? 'bg-card/40' : ''"
-        title="목차 패널 열기/닫기"
+        :title="t('titleBar.toggleContents')"
         style="-webkit-app-region: no-drag"
         @click="emit('toggle-left')"
       >
@@ -74,7 +75,7 @@ function reloadViewer() {
       <button
         class="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-card/70 hover:text-foreground"
         :class="rightSidebarOpen ? 'bg-card/40' : ''"
-        title="뷰어 패널 열기/닫기"
+        :title="t('titleBar.toggleReaderPanel')"
         style="-webkit-app-region: no-drag"
         @click="emit('toggle-right')"
       >

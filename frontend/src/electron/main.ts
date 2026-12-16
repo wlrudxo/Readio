@@ -225,7 +225,7 @@ function createCompactWindow() {
     height: 470,
     minWidth: 460,
     minHeight: 440,
-    title: "Compact Player",
+    title: "Readio Studio",
     icon: appIconPath,
     backgroundColor: "#ffffff",
     frame: false,

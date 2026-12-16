@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { computed, nextTick, ref, watch } from "vue";
 import { defineStore } from "pinia";
 
@@ -257,28 +258,28 @@ export const usePlaybackStore = defineStore("playback", () => {
     playbackPositionMoved = true;
     selectPlaybackSegment(getSegmentNo(direction === "previous" ? previousItem.value : nextItem.value));
   }
-  const currentSpeakerLabel = computed(() => displayItem.value?.speaker_label || displayItem.value?.speaker_name || displayItem.value?.speaker || "나레이션");
+  const currentSpeakerLabel = computed(() => displayItem.value?.speaker_label || displayItem.value?.speaker_name || displayItem.value?.speaker || t("playback.narration"));
   const playbackTopLine = computed(() => {
     const item = displayItem.value;
-    const segmentLabel = item?.segment_no ? `세그먼트 ${item.segment_no}` : "세그먼트 -";
+    const segmentLabel = item?.segment_no ? t("tocSidebar.segmentNumber", item.segment_no) : t("compactPlayerWindow.segment");
     const chapterProgress = item?.chapter?.progress_label || contextChapterProgressLabel.value || "-";
     const documentProgress = item?.document?.progress_label || contextDocumentProgressLabel.value || "-";
-    return `${segmentLabel} · 챕터 ${chapterProgress} · 전체 ${documentProgress}`;
+    return t("playback.progress", segmentLabel, chapterProgress, documentProgress);
   });
   const segmentLabel = computed(() => {
     const item = displayItem.value;
-    return item?.segment_no ? `세그먼트 ${item.segment_no}` : "세그먼트 -";
+    return item?.segment_no ? t("tocSidebar.segmentNumber", item.segment_no) : t("compactPlayerWindow.segment");
   });
   const progressLabel = computed(() => {
     const item = displayItem.value;
     const chapterProgressLabel = item?.chapter?.progress_label || contextChapterProgressLabel.value;
     const documentProgressLabel = item?.document?.progress_label || contextDocumentProgressLabel.value;
-    const chapterProgress = chapterProgressLabel ? `챕터 ${chapterProgressLabel}` : "챕터 -";
-    const documentProgress = documentProgressLabel ? `전체 ${documentProgressLabel}` : "전체 -";
+    const chapterProgress = chapterProgressLabel ? t("tocSidebar.chapterNumber", chapterProgressLabel) : t("playback.chapter");
+    const documentProgress = documentProgressLabel ? t("voiceSourceTestTab.total", documentProgressLabel) : t("playback.book");
     return `${chapterProgress} · ${documentProgress}`;
   });
   const currentChapterTitle = computed(() =>
-    displayItem.value?.chapter?.title || contextChapterTitle.value || bookTitle.value || "본문",
+    displayItem.value?.chapter?.title || contextChapterTitle.value || bookTitle.value || t("packageExport.text"),
   );
   const effectiveTimeLabel = computed(() => {
     if (timeDisplayMode.value === "remaining") {
@@ -301,17 +302,17 @@ export const usePlaybackStore = defineStore("playback", () => {
     return formatClock(remaining / effectivePlaybackRate.value);
   });
   const compactSnapshot = computed<PlaybackPanelViewModel>(() => ({
-    bookTitle: bookTitle.value || "Player",
+    bookTitle: bookTitle.value || t("app.miniPlayer"),
     bookAuthor: bookAuthor.value,
     coverUrl: bookCoverUrl.value,
     currentSegmentNo: currentSegmentNo.value,
     currentSegmentUid: currentSegmentUid.value,
     viewerFontFamily: viewerFontFamily.value,
-    playbackModeLabel: continuousMode.value ? "연속 재생" : "문장 재생",
+    playbackModeLabel: continuousMode.value ? t("playback.continuousPlayback") : t("compactPlayerWindow.sentencePlayback"),
     segmentLabel: segmentLabel.value,
     progressLabel: progressLabel.value,
     chapterLabel: currentChapterTitle.value,
-    currentText: displayItem.value?.text || "재생할 문장을 선택하세요.",
+    currentText: displayItem.value?.text || t("compactPlayerWindow.selectASentenceToPlay"),
     subtitleText: displayItem.value?.tts_text || displayItem.value?.chapter?.title || currentChapterTitle.value,
     previousText: previousItem.value?.text || "",
     nextText: nextItem.value?.text || "",
@@ -514,7 +515,7 @@ export const usePlaybackStore = defineStore("playback", () => {
     const restoredSegmentNo = resolveStoredPlaybackSegmentNo(stored);
     if (restoredSegmentNo === null) {
       blockedRestoreBooks.add(normalizedBookId);
-      playbackRestoreError.value = "저장된 재생 문장이 이 버전에 없습니다. 기록은 보존했습니다. 새 문장을 재생하면 위치를 변경합니다.";
+      playbackRestoreError.value = t("playback.savedSentenceMissingInThisVersion");
       console.warn("[playback-position-contract] stored segment_uid unresolved", {
         bookId: normalizedBookId,
         segmentUid: stored.segment_uid,
@@ -551,7 +552,7 @@ export const usePlaybackStore = defineStore("playback", () => {
     const generation = playbackIntentGeneration;
     if (!timelinePlayer.canPlaySegment(restoredSegmentNo)) {
       blockedRestoreBooks.add(pending.bookId);
-      playbackRestoreError.value = "저장된 문장의 재생 음원이 없습니다. 기록은 보존했습니다.";
+      playbackRestoreError.value = t("playback.savedSentenceHasNoAudioHistory");
       pendingPlaybackPositionRestore = null;
       return;
     }

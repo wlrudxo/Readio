@@ -529,6 +529,8 @@ class IrodoriSegmentWorker:
                     status_code=500,
                     detail={
                         "message": f"{stage} · {message.get('error_type')}: {message.get('error')}",
+                        "ui": {"code": "generation.modelFailed" if command == "configure" else "generation.synthesisFailed",
+                               "params": [f"{message.get('error_type')}: {message.get('error')}"]},
                         "error_type": message.get("error_type"),
                         "error": message.get("error"),
                     },
@@ -622,6 +624,7 @@ class IrodoriWorkerPoolManager:
                 "type": "phase",
                 "phase": "model_loading",
                 "message": f"Irodori worker {index}/{len(workers)} 모델 준비 중",
+                "ui": {"code": "generation.workerLoading", "params": [index, len(workers)]},
                 "total": len(items),
             }
             if cancel_flag_path.exists():
@@ -631,6 +634,7 @@ class IrodoriWorkerPoolManager:
                 "type": "phase",
                 "phase": "model_loaded",
                 "message": f"Irodori worker {index}/{len(workers)} 준비 완료",
+                "ui": {"code": "generation.workerReady", "params": [index, len(workers)]},
                 "total": len(items),
             }
         worker_queue: queue.Queue[IrodoriSegmentWorker] = queue.Queue()
@@ -690,11 +694,14 @@ class IrodoriWorkerPoolManager:
                     stopped.set()
                     detail = exc.detail if isinstance(exc.detail, dict) else {"message": str(exc.detail)}
                     message = f"{batch_no}번 배치 · {detail['message']}"
+                    reason = detail.get("error") or detail["message"]
+                    ui = {"code": "generation.batch", "params": [batch_no, reason]}
                     if detail.get("error_type") == "OutOfMemoryError" or "out of memory" in message.lower():
                         model = get_tts_model(base_payload["checkpoint"])
+                        ui = {"code": "generation.memory", "params": [model["label"], model["batchSize"], batch_no, reason]}
                         message = (f"GPU 메모리 부족 · {model['label']} 배치 크기({model['batchSize']})를 "
                                    f"낮춰 보세요. {message}")
-                    raise HTTPException(exc.status_code, {**detail, "batch_no": batch_no, "message": message}) from exc
+                    raise HTTPException(exc.status_code, {**detail, "ui": ui, "batch_no": batch_no, "message": message}) from exc
                 except BaseException:
                     stopped.set()
                     raise

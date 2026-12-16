@@ -1,3 +1,4 @@
+import * as i18n from "../src/renderer/i18n.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { build } from "esbuild";
@@ -73,7 +74,7 @@ test("new renderer session restores newer shared reading UID without changing pl
 test("unresolved shared UID keeps the saved record and blocks position writes", async () => {
   const app = await renderer({ "reading/position": oldLayout, "reading/current": { segment_uid: "removed", updated_at: "2026-02-01T00:00:00Z" } });
   const reader = viewer(app);
-  assert.match(reader.state.readingRestoreError.value, /이 버전에 없습니다/);
+  assert.equal(reader.state.readingRestoreError.value, i18n.t("readerState.savedSentenceMissingInThisVersion"));
   reader.state.persistReadingProgress("old.xhtml", 1, "old");
   assert.equal(app.getListeningRecord("book", "reading/current").segment_uid, "removed");
   assert.equal(app.writes.length, 0);

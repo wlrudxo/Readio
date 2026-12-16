@@ -4,6 +4,7 @@ from typing import Any
 
 from fastapi import HTTPException
 
+from ..ui_error import UiError
 from .project_service import load_book
 from .segment_status_service import REGEN_STATUS_CATEGORIES
 from .segment_service import (
@@ -32,16 +33,16 @@ def select_generation_items(
         requested = {int(number) for number in segment_nos}
         selected = [item for item in select_tts_segments(book_id) if int(item["segment_no"]) in requested]
         if len(selected) != len(requested):
-            raise HTTPException(409, "Selected segment numbers are missing. Refresh the generation plan.")
+            raise UiError(409, "Selected segment numbers are missing. Refresh the generation plan.", "errors.numbers")
         if segment_uids is not None and segment_uids != {int(item["segment_no"]): item["segment_uid"] for item in selected}:
-            raise HTTPException(409, "Selected segment UIDs have changed. Refresh the generation plan.")
+            raise UiError(409, "Selected segment UIDs have changed. Refresh the generation plan.", "errors.uids")
     else:
         selected = select_tts_segments(
             book_id, start_segment_no=start_segment_no, end_segment_no=end_segment_no,
             limit=limit, offset=offset, speakers=speakers, kinds=kinds, only_unprocessed=only_unprocessed,
         )
     if not selected:
-        raise HTTPException(status_code=400, detail="No segments selected for generation")
+        raise UiError(400, "No segments selected for generation", "errors.noSelection")
     global_rules, book_rules = rules_snapshot or resolve_tts_rules(book_id)
     prepared = prepare_tts_rule_application(global_rules, book_rules)
     tags = read_inline_tags(book_id)

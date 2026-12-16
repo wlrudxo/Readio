@@ -81,6 +81,20 @@ class ReaderNavigationTest {
         ui.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
     }
 
+    @Test
+    @Config(qualifiers = "ja-w420dp-h860dp-mdpi")
+    fun japaneseShelfAndLanguagePicker() {
+        showShelf()
+        waitForText(app.getString(R.string.shelf_empty))
+        ui.onNodeWithContentDescription("設定").performClick()
+        ui.onNodeWithText("言語").performClick()
+        ui.onNodeWithText(app.getString(R.string.cancel)).assertIsDisplayed()
+        val korean = java.util.Locale.KOREAN
+        ui.onNodeWithText(korean.getDisplayName(korean)).performClick()
+        val manager = app.getSystemService(android.app.LocaleManager::class.java)
+        assertEquals("ko", manager.applicationLocales.toLanguageTags())
+    }
+
     @Test fun shelfReturnsToItsLastRowUntilSortOrSearchChanges() = runBlocking<Unit> {
         val source = object : CloudLibrarySource {
             override fun configured() = true
@@ -101,9 +115,9 @@ class ReaderNavigationTest {
             ui.onNodeWithTag("shelf-book-0001").assertExists("pass $pass").assertIsDisplayed()
             ui.onNodeWithTag("shelf").performScrollToIndex(5000)
             ui.onNodeWithTag("shelf-book-5000").assertIsDisplayed()
-            ui.onNodeWithContentDescription("설정").performClick()
+            ui.onNodeWithContentDescription(app.getString(R.string.settings)).performClick()
             ui.onNodeWithTag("shelf").assertDoesNotExist()
-            ui.onNodeWithContentDescription("뒤로").performClick()
+            ui.onNodeWithContentDescription(app.getString(R.string.back)).performClick()
             ui.onNodeWithTag("shelf-book-4999").assertIsDisplayed()
             if (pass == 0) ui.onNodeWithTag("shelf-sort").performClick()
             else ui.onNodeWithTag("book-search").performTextInput("book")
@@ -144,7 +158,7 @@ class ReaderNavigationTest {
         val cloud = CloudLibrary(app, library, source, cache)
         showShelf(cloud)
         fun checkOldEdition() {
-            waitForText("기존 책 열기")
+            waitForText(app.getString(R.string.open_existing))
             assertEquals(1, library.books.value.single().packageVersion)
             assertEquals(uid, library.books.value.single().readingUid)
             assertNull(cloud.transfer.value)
@@ -152,23 +166,23 @@ class ReaderNavigationTest {
         }
         ui.runOnIdle { vm.visitEntry(entry, true) { _, _ -> fail("Missing update opened") } }
         checkOldEdition()
-        ui.onNodeWithText("기존 책 열기").performClick()
+        ui.onNodeWithText(app.getString(R.string.open_existing)).performClick()
         waitForText("문장 4")
         ui.runOnIdle { vm.visitEntry(entry, true) { _, _ -> fail("Cancelled update opened") } }
         try {
-            waitForText("내려받기 취소")
-            ui.onNodeWithText("내려받기 취소").performClick()
+            waitForText(app.getString(R.string.download_cancel))
+            ui.onNodeWithText(app.getString(R.string.download_cancel)).performClick()
         } finally { resume.countDown() }
         checkOldEdition()
-        ui.onNodeWithText("내려받기").performClick()
-        waitForText("여유 공간이 부족")
+        ui.onNodeWithText(app.getString(R.string.download)).performClick()
+        waitForText(app.getString(R.string.storage_full))
         checkOldEdition()
-        ui.onNodeWithText("내려받기").performClick()
-        waitForText("기존 책 열기")
+        ui.onNodeWithText(app.getString(R.string.download)).performClick()
+        waitForText(app.getString(R.string.open_existing))
         checkOldEdition()
-        ui.onNodeWithText("내려받기").performClick()
+        ui.onNodeWithText(app.getString(R.string.download)).performClick()
         ui.waitUntil(10_000) { ui.waitForIdle(); library.books.value.single().packageVersion == 2 && vm.busy.value == null }
-        ui.onNodeWithText("기존 책 열기").assertDoesNotExist()
+        ui.onNodeWithText(app.getString(R.string.open_existing)).assertDoesNotExist()
         assertEquals(uid, library.books.value.single().readingUid)
         assertTrue(library.packageSizes().getValue(book.id) > oldSize)
         assertNull(library.error.value)
@@ -197,8 +211,8 @@ class ReaderNavigationTest {
         open(library.books.value.single())
         waitForText("문장 1")
         ui.onNodeWithTag("reader-page").performTouchInput { click(center) }
-        ui.onNodeWithContentDescription("책 관리").performClick()
-        ui.onNodeWithText("책 정보").performClick()
+        ui.onNodeWithContentDescription(app.getString(R.string.manage_book)).performClick()
+        ui.onNodeWithText(app.getString(R.string.book_info)).performClick()
         waitForText("민과 친구들")
         ui.onNodeWithText("책의 소개문").assertIsDisplayed()
         ui.onNodeWithText("등장인물").assertIsDisplayed()
@@ -211,7 +225,7 @@ class ReaderNavigationTest {
         ui.onNodeWithText(book.chapters.last().title).performScrollTo().performClick()
         waitForText("문장 3")
         ui.onNodeWithTag("reader-page").performTouchInput { click(center) }
-        ui.onNodeWithContentDescription("재생 화면").assertIsNotEnabled()
+        ui.onNodeWithContentDescription(app.getString(R.string.player_screen)).assertIsNotEnabled()
         assertEquals(book.id, PlaybackState.snapshot.value.bookId)
         assertNull(PlaybackState.snapshot.value.chapterId)
         ui.runOnIdle { vm.stepSentence(book, true) }
@@ -219,7 +233,7 @@ class ReaderNavigationTest {
         ui.onNodeWithTag("reader-page").performTouchInput { click(centerLeft) }
         waitForText("문장 1")
         ui.onNodeWithTag("reader-page").performTouchInput { click(center) }
-        ui.onNodeWithContentDescription("여기부터 재생").assertIsEnabled()
+        ui.onNodeWithContentDescription(app.getString(R.string.play_here)).assertIsEnabled()
     }
 
     @Test fun textBookmarkAndScrapOpenTheirSentenceWithoutStartingPlayback() = runBlocking<Unit> {
@@ -229,19 +243,19 @@ class ReaderNavigationTest {
         library.saveScrap(book.id, 2, third.uid, ScrapCategory.UNKNOWN, "메모")
         val mark = library.books.value.single().bookmarks.single()
         open(book)
-        ui.onNodeWithText("북마크 기록", substring = true).performScrollTo().performClick()
+        ui.onNodeWithText(app.getString(R.string.bookmark_history), substring = true).performScrollTo().performClick()
         ui.onNodeWithTag("bookmark-${mark.id}").assertTextContains(fourth.text).performClick()
         waitForText("문장 4")
         assertEquals(fourth.uid, library.books.value.single().readingUid)
         ui.onNodeWithTag("reader-page").performTouchInput { click(center) }
-        ui.onNodeWithContentDescription("재생 화면").assertIsNotEnabled()
+        ui.onNodeWithContentDescription(app.getString(R.string.player_screen)).assertIsNotEnabled()
         app.playerSettings.saveAll(15, 21, ReaderLayoutSettings(pageMode = false, theme = ReaderTheme.BLACK))
         waitForText("문장 4")
         ui.onNodeWithTag("transcript").assertIsDisplayed()
         assertEquals(fourth.uid, library.books.value.single().readingUid)
-        ui.onNodeWithContentDescription("책 관리").performClick()
-        ui.onNodeWithText("스크랩").performClick()
-        ui.onNodeWithText("본문에서 보기").performClick()
+        ui.onNodeWithContentDescription(app.getString(R.string.manage_book)).performClick()
+        ui.onNodeWithText(app.getString(R.string.clips)).performClick()
+        ui.onNodeWithText(app.getString(R.string.view_text)).performClick()
         ui.waitUntil(10_000) { ui.waitForIdle(); library.books.value.single().readingUid == third.uid }
         ui.onNodeWithTag("transcript").assertIsDisplayed()
         assertNull(PlaybackState.snapshot.value.bookId)
@@ -262,8 +276,8 @@ class ReaderNavigationTest {
         app.playerSettings.saveAll(15, 28, ReaderLayoutSettings())
         waitForText("문장 2")
         ui.onNodeWithTag("reader-page").performTouchInput { click(center) }
-        ui.onNodeWithContentDescription("뒤로").performClick()
-        ui.onNodeWithContentDescription("뒤로").performClick()
+        ui.onNodeWithContentDescription(app.getString(R.string.back)).performClick()
+        ui.onNodeWithContentDescription(app.getString(R.string.back)).performClick()
         ui.onNodeWithTag("shelf").assertExists()
         ui.runOnIdle { attached = false }
         ui.waitForIdle()

@@ -21,11 +21,13 @@ class GoogleDriveSyncFilesTest {
         .joinToString("") { "%02x".format(it) }
     private fun rows(vararg files: JSONObject) = HttpResult(200, JSONObject().put("files", JSONArray(files.toList())).toString())
     private fun file(id: String, name: String, text: String) = JSONObject().put("id", id).put("name", name).put("md5Checksum", checksum(text))
+    private val context get() = ApplicationProvider.getApplicationContext<Context>()
+
     private fun client(calls: MutableList<Call>, delays: MutableList<Long> = mutableListOf(),
         handler: (Call) -> HttpResult): GoogleDriveSyncFiles {
-        val prefs = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = context
             .getSharedPreferences("drive-fixture-${java.util.UUID.randomUUID()}", Context.MODE_PRIVATE)
-        return GoogleDriveSyncFiles({ true }, { "fixture-token" }, prefs, { "own.json" }, { url, _, method, body, type ->
+        return GoogleDriveSyncFiles(context.resources, { true }, { "fixture-token" }, prefs, { "own.json" }, { url, _, method, body, type ->
             val call = Call(URLDecoder.decode(url, "UTF-8"), method, body, type)
             calls += call
             if (call.url.contains("mimeType=")) rows(JSONObject().put("id", "folder")) else handler(call)
@@ -86,7 +88,7 @@ class GoogleDriveSyncFilesTest {
         client.peersMerged()
         assertTrue(client.readPeers().isEmpty())
         duplicates = true
-        assertTrue(runCatching { client.readPeers() }.exceptionOrNull()!!.message!!.contains("같은 이름"))
+        assertTrue(runCatching { client.readPeers() }.exceptionOrNull()!!.message!!.contains(context.getString(R.string.drive_duplicate, "peer.json")))
     }
 
     @Test fun `transient responses retry but permissions fail immediately`() {

@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { ref, watch } from "vue";
 import { defineStore } from "pinia";
 
@@ -5,8 +6,8 @@ const SIDEBAR_COLLAPSED_KEY = "ai-audiobookmaker.sidebar-collapsed";
 const APP_THEME_KEY = "ai-audiobookmaker.app-theme";
 
 export const APP_THEMES = [
-  { id: "paper", label: "종이와 잉크", description: "생지 종이와 먹색 글자, 쪽빛 강조" },
-  { id: "classic", label: "기본", description: "기존 보라 계열" },
+  { id: "paper", get label() { return t("ui.paperAndInk"); }, get description() { return t("ui.naturalPaperInkTextAndIndigo"); } },
+  { id: "classic", get label() { return t("ui.default"); }, get description() { return t("ui.classicPurple"); } },
 ] as const;
 
 export type AppTheme = (typeof APP_THEMES)[number]["id"];

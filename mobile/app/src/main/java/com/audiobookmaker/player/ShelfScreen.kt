@@ -1,5 +1,7 @@
 package com.audiobookmaker.player
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.foundation.Image
@@ -80,7 +82,7 @@ internal fun FileCover(file: File, title: String, modifier: Modifier, available:
         val bitmap by produceState(CoverThumbnails.cached(key), key, available) {
             if (value == null && available && file.isFile) value = withContext(Dispatchers.IO) { CoverThumbnails.decode(key, file, target) }
         }
-        if (bitmap != null) Image(bitmap!!, "$title 표지", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        if (bitmap != null) Image(bitmap!!, stringResource(R.string.cover, title), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         else Box(Modifier.fillMaxSize().background(placeholderColors[Math.floorMod(title.hashCode(), placeholderColors.size)]),
             contentAlignment = Alignment.Center) {
             if (wide) Text(title, Modifier.padding(10.dp).clearAndSetSemantics {}, color = Color.White.copy(alpha = 0.92f), fontFamily = FontFamily.Serif,
@@ -105,24 +107,24 @@ internal fun ShelfScreen(books: List<ShelfEntry>, grid: LazyGridState, library: 
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
                     unfocusedContainerColor = MaterialTheme.colorScheme.surface, focusedContainerColor = MaterialTheme.colorScheme.surface),
-                placeholder = { Text("제목·저자 검색") }, leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { search("") }) { Icon(Icons.Rounded.Close, "검색 지우기") } })
+                placeholder = { Text(stringResource(R.string.shelf_search)) }, leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { search("") }) { Icon(Icons.Rounded.Close, stringResource(R.string.shelf_clear)) } })
             TextButton(onClick = sort, modifier = Modifier.testTag("shelf-sort")) {
-                Icon(Icons.Rounded.SwapVert, null, Modifier.size(18.dp)); Text(if (titleOrder) "제목순" else "최근순", Modifier.padding(start = 4.dp))
+                Icon(Icons.Rounded.SwapVert, null, Modifier.size(18.dp)); Text(if (titleOrder) stringResource(R.string.sort_title) else stringResource(R.string.sort_recent), Modifier.padding(start = 4.dp))
             }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             ShelfFilter.entries.forEach { option ->
-                FilterChip(selected = filter == option, onClick = { choose(option) }, label = { Text(option.label) },
+                FilterChip(selected = filter == option, onClick = { choose(option) }, label = { Text(stringResource(option.label)) },
                     modifier = Modifier.testTag("shelf-filter-${option.name.lowercase()}"))
             }
         }
         if (books.isEmpty()) {
             Surface(Modifier.padding(20.dp), color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(24.dp)) {
                 Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("등록된 책이 없습니다", fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(16.dp)); Button(onClick = add) { Text("패키지 가져오기") }
+                    Text(stringResource(R.string.shelf_empty), fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(16.dp)); Button(onClick = add) { Text(stringResource(R.string.import_package)) }
                 }
             }
             return@Column
@@ -131,8 +133,12 @@ internal fun ShelfScreen(books: List<ShelfEntry>, grid: LazyGridState, library: 
             contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 96.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Text(if (visible.isEmpty()) (if (query.isBlank()) "이 분류에 책이 없습니다" else "검색 결과가 없습니다") else "${visible.size}권",
-                    Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.labelMedium, color = muted)
+                val summary = when {
+                    visible.isNotEmpty() -> pluralStringResource(R.plurals.book_count, visible.size, visible.size)
+                    query.isBlank() -> stringResource(R.string.shelf_empty_filter)
+                    else -> stringResource(R.string.shelf_empty_search)
+                }
+                Text(summary, Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.labelMedium, color = muted)
             }
             items(visible, key = { it.id }) { entry ->
                 ShelfCell(entry, library, cloud, covers, entry.id in waiting, entry.id in pins, transfer?.takeIf { it.bookId == entry.id }) { select(entry) }
@@ -161,11 +167,11 @@ private fun ShelfCell(entry: ShelfEntry, library: LibraryRepository, cloud: Clou
                     CircularProgressIndicator(progress = { if (transfer.total == 0L) 0f else transfer.bytes.toFloat() / transfer.total },
                         Modifier.size(16.dp), strokeWidth = 2.dp, color = Color.White, trackColor = Color.White.copy(alpha = 0.3f))
                 }}
-                waiting -> {{ Icon(Icons.Rounded.HourglassEmpty, "PC 업로드 대기", Modifier.size(15.dp), tint = Color.White) }}
-                local == null -> {{ Icon(Icons.Rounded.CloudQueue, "클라우드", Modifier.size(15.dp), tint = Color.White) }}
-                entry.updateAvailable -> {{ Icon(Icons.Rounded.Update, "갱신 가능", Modifier.size(15.dp), tint = Color.White) }}
-                pinned -> {{ Icon(Icons.Rounded.PushPin, "기기에 보관", Modifier.size(14.dp), tint = Color.White) }}
-                local.hasAudio -> {{ Icon(Icons.Rounded.Headphones, "오디오북", Modifier.size(14.dp), tint = Color.White) }}
+                waiting -> {{ Icon(Icons.Rounded.HourglassEmpty, stringResource(R.string.waiting_upload), Modifier.size(15.dp), tint = Color.White) }}
+                local == null -> {{ Icon(Icons.Rounded.CloudQueue, stringResource(R.string.cloud), Modifier.size(15.dp), tint = Color.White) }}
+                entry.updateAvailable -> {{ Icon(Icons.Rounded.Update, stringResource(R.string.can_update), Modifier.size(15.dp), tint = Color.White) }}
+                pinned -> {{ Icon(Icons.Rounded.PushPin, stringResource(R.string.pin), Modifier.size(14.dp), tint = Color.White) }}
+                local.hasAudio -> {{ Icon(Icons.Rounded.Headphones, stringResource(R.string.audiobook), Modifier.size(14.dp), tint = Color.White) }}
                 else -> null
             }
             if (badge != null) Box(Modifier.align(Alignment.BottomEnd).padding(5.dp).size(24.dp)
@@ -179,13 +185,13 @@ private fun ShelfCell(entry: ShelfEntry, library: LibraryRepository, cloud: Clou
         Text(entry.title, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold,
             maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 17.sp)
         Text(when {
-            waiting -> "PC 업로드 대기"
-            transfer != null -> "내려받는 중"
-            local == null -> "클라우드 · ${if (remote!!.audioChapterCount > 0) "오디오" else "읽기"} · ${byteLabel(remote.packageBytes)}"
-            entry.updateAvailable -> "갱신 · v${remote!!.version}"
-            progress > 0f -> "${(progress * 100).roundToInt()}%" + if (local.hasAudio) " · 오디오북" else ""
-            local.hasAudio -> "오디오북 · ${formatTime(local.durationMs)}"
-            else -> "${local.characterCount}자"
-        } + if (pinned) " · 보관" else "", style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            waiting -> stringResource(R.string.waiting_upload)
+            transfer != null -> stringResource(R.string.downloading)
+            local == null -> stringResource(R.string.cloud_book, if (remote!!.audioChapterCount > 0) stringResource(R.string.audio) else stringResource(R.string.read), byteLabel(remote.packageBytes))
+            entry.updateAvailable -> stringResource(R.string.update_version, remote!!.version)
+            progress > 0f -> "${(progress * 100).roundToInt()}%" + if (local.hasAudio) " · " + stringResource(R.string.audiobook) else ""
+            local.hasAudio -> stringResource(R.string.audio_duration, formatTime(local.durationMs))
+            else -> pluralStringResource(R.plurals.character_count, local.characterCount, local.characterCount)
+        } + if (pinned) " · " + stringResource(R.string.pinned) else "", style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

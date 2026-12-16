@@ -27,7 +27,7 @@ class ListeningSyncTest {
     @get:Rule val folder = TemporaryFolder()
     private val context get() = ApplicationProvider.getApplicationContext<Context>()
     private fun repository() = LibraryRepository(context, File(folder.root, UUID.randomUUID().toString()))
-    private fun sync(repo: LibraryRepository, files: SyncFiles) = ListeningSync(repo,
+    private fun sync(repo: LibraryRepository, files: SyncFiles) = ListeningSync(context.resources, repo,
         context.getSharedPreferences(UUID.randomUUID().toString(), Context.MODE_PRIVATE), files)
 
     private fun snapshot(): String = JSONObject().put("schema_version", 2).put("device_id", "peer")

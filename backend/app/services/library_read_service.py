@@ -7,6 +7,7 @@ from urllib.parse import quote
 
 from fastapi import HTTPException
 
+from ..ui_error import UiError
 from . import listening_library_service as library
 from .audiobook_package_service import get_package_reader
 
@@ -103,7 +104,7 @@ def get_audio_path(entry_id: str, media_uid: str, version: int | None = None) ->
         manifest, root = library.resolve_package(entry_id, version)
         chapter = next((chapter for chapter in manifest["chapters"] if chapter["chapter_uid"] == media_uid), None)
         if chapter is None or "audio_file" not in chapter:
-            raise HTTPException(status_code=404, detail=f"Package chapter not found: {media_uid}")
+            raise UiError(404, f"Package chapter not found: {media_uid}", "errors.packageChapter", media_uid)
         return root / chapter["audio_file"]
     from .project_service import get_book_paths
     from .project_snapshot_service import require_current_project_snapshot
@@ -118,7 +119,7 @@ def get_audio_path(entry_id: str, media_uid: str, version: int | None = None) ->
         )
         if path:
             return Path(path)
-    raise HTTPException(status_code=404, detail=f"Segment audio not found: {media_uid}")
+    raise UiError(404, f"Segment audio not found: {media_uid}", "errors.segmentAudio", media_uid)
 
 
 def get_asset_path(entry_id: str, asset_path: str) -> Path:

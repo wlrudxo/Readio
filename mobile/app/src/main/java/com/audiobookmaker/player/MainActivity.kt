@@ -30,7 +30,7 @@ class MainActivity : ComponentActivity() {
         }
         val vm = ViewModelProvider(this)[BooksViewModel::class.java]
         if (uri == null || uri.scheme !in setOf("content", "file")) {
-            vm.library.reportError("열 수 있는 패키지 파일이 전달되지 않았습니다.")
+            vm.library.reportError(getString(R.string.intent_missing))
         } else vm.choosePackage(uri)
     }
 }

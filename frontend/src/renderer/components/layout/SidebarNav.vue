@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from "../../i18n";
 import {
   ChevronLeft,
   FolderOpen,
@@ -33,29 +34,29 @@ type NavItem = {
 
 const navItems: NavItem[] = [
   {
-    to: "/library", label: "라이브러리", icon: FolderOpen,
+    to: "/library", get label() { return t("sidebarNav.library"); }, icon: FolderOpen,
     children: LIBRARY_SECTIONS.map((section) => ({
       to: { path: "/library", query: { tab: section.key } },
-      path: "/library", tab: section.key, label: section.label, description: section.description,
+      path: "/library", tab: section.key, get label() { return section.label; }, get description() { return section.description; },
     })),
   },
   {
     to: "/voice-library",
-    label: "음성함",
+    get label() { return t("sidebarNav.voices"); },
     icon: AudioLines,
     children: [
-      { to: { path: "/voice-library" }, path: "/voice-library", tab: "library", label: "라이브러리" },
-      { to: { path: "/voice-library", query: { tab: "test" } }, path: "/voice-library", tab: "test", label: "음성 제작" },
+      { to: { path: "/voice-library" }, path: "/voice-library", tab: "library", get label() { return t("sidebarNav.library"); } },
+      { to: { path: "/voice-library", query: { tab: "test" } }, path: "/voice-library", tab: "test", get label() { return t("sidebarNav.production"); } },
     ],
   },
   {
     to: "/settings",
-    label: "설정",
+    get label() { return t("sidebarNav.settings"); },
     icon: Settings2,
     children: [
-      { to: { path: "/settings", query: { tab: "app" } }, path: "/settings", tab: "app", label: "앱" },
+      { to: { path: "/settings", query: { tab: "app" } }, path: "/settings", tab: "app", get label() { return t("sidebarNav.app"); } },
       { to: { path: "/settings", query: { tab: "tts" } }, path: "/settings", tab: "tts", label: "TTS" },
-      { to: { path: "/settings", query: { tab: "voice" } }, path: "/settings", tab: "voice", label: "음성함" },
+      { to: { path: "/settings", query: { tab: "voice" } }, path: "/settings", tab: "voice", get label() { return t("sidebarNav.voices"); } },
     ],
   },
 ];

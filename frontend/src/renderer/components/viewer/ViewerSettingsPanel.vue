@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from "../../i18n";
 import { computed } from "vue";
 import {
   viewerFontFamilyOptions,
@@ -36,19 +37,19 @@ function updateTheme(event: Event) {
 }
 
 const sliders: Array<{ key: "fontScale" | "lineHeight" | "contentMaxWidth" | "paragraphSpacing"; label: string; min: number; max: number; step: number; format: (value: number) => string }> = [
-  { key: "fontScale", label: "글자 크기", min: 75, max: 160, step: 5, format: (value) => `${value}%` },
-  { key: "lineHeight", label: "줄간격", min: 1.2, max: 2.4, step: 0.05, format: (value) => value.toFixed(2) },
-  { key: "contentMaxWidth", label: "본문 너비", min: 560, max: 1600, step: 20, format: (value) => `${value}px` },
-  { key: "paragraphSpacing", label: "문단 간격", min: 0, max: 32, step: 1, format: (value) => `${value}px` },
+  { key: "fontScale", get label() { return t("settingsPanel.fontSize"); }, min: 75, max: 160, step: 5, format: (value) => `${value}%` },
+  { key: "lineHeight", get label() { return t("settingsPanel.lineHeight"); }, min: 1.2, max: 2.4, step: 0.05, format: (value) => value.toFixed(2) },
+  { key: "contentMaxWidth", get label() { return t("settingsPanel.textWidth"); }, min: 560, max: 1600, step: 20, format: (value) => `${value}px` },
+  { key: "paragraphSpacing", get label() { return t("settingsPanel.paragraphGap"); }, min: 0, max: 32, step: 1, format: (value) => `${value}px` },
 ];
 
 const toggles = computed(() => [
-  { key: "ttsSegmentsEnabled" as const, label: "문장 선택", visible: true },
-  { key: "segmentStatusEnabled" as const, label: "생성 상태 색상", visible: props.canProduce },
-  { key: "followPlaybackSegment" as const, label: "재생 문장 따라가기", visible: true },
-  { key: "ignoreBookStyles" as const, label: "책 CSS 무시", visible: true },
-  { key: "justifyText" as const, label: "양쪽 정렬", visible: true },
-  { key: "showTocChapterTitles" as const, label: "목차 소제목 표시", visible: true },
+  { key: "ttsSegmentsEnabled" as const, get label() { return t("settingsPanel.selectSentences"); }, visible: true },
+  { key: "segmentStatusEnabled" as const, get label() { return t("settingsPanel.generationColors"); }, visible: props.canProduce },
+  { key: "followPlaybackSegment" as const, get label() { return t("settingsPanel.followPlayback"); }, visible: true },
+  { key: "ignoreBookStyles" as const, get label() { return t("settingsPanel.ignoreBookCSS"); }, visible: true },
+  { key: "justifyText" as const, get label() { return t("settingsPanel.justify"); }, visible: true },
+  { key: "showTocChapterTitles" as const, get label() { return t("settingsPanel.showSubheadings"); }, visible: true },
 ].filter((toggle) => toggle.visible));
 
 const selectClass = "h-9 w-full rounded-lg border border-border/70 bg-card px-2.5 text-sm text-foreground outline-none focus:border-primary";
@@ -68,18 +69,18 @@ function updateFontFamily(event: Event) {
 
     <section class="space-y-3 rounded-xl border border-border/60 bg-card/75 px-4 py-3">
       <div class="flex items-center justify-between">
-        <p class="text-sm font-semibold text-foreground">표시</p>
-        <button type="button" class="text-xs text-muted-foreground hover:text-primary" @click="emit('reset-settings')">기본값 복원</button>
+        <p class="text-sm font-semibold text-foreground">{{ t("settingsAppPanel.display") }}</p>
+        <button type="button" class="text-xs text-muted-foreground hover:text-primary" @click="emit('reset-settings')">{{ t("settingsPanel.restoreDefaults") }}</button>
       </div>
       <div class="grid grid-cols-2 gap-2">
         <label class="space-y-1">
-          <span class="text-xs text-muted-foreground">테마</span>
+          <span class="text-xs text-muted-foreground">{{ t("settingsAppPanel.theme") }}</span>
           <select :class="selectClass" :value="props.settings.theme" @change="updateTheme">
             <option v-for="option in viewerThemeOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
           </select>
         </label>
         <label class="space-y-1">
-          <span class="text-xs text-muted-foreground">폰트</span>
+          <span class="text-xs text-muted-foreground">{{ t("settingsPanel.font") }}</span>
           <select :class="selectClass" :value="props.settings.fontFamily" @change="updateFontFamily">
             <option v-for="option in viewerFontFamilyOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
           </select>

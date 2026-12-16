@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { getListeningRecord, loadListeningState, saveListeningRecord } from "../lib/listeningState";
 import { nextTick, watch } from "vue";
 import { defineStore } from "pinia";
@@ -68,7 +69,7 @@ export const useViewerSettingsStore = defineStore("viewer-settings", () => {
       viewerSettingsPersistError.value = "";
     } catch (error) {
       console.error(error);
-      viewerSettingsPersistError.value = error instanceof Error ? error.message : "뷰어 설정을 저장하지 못했습니다.";
+      viewerSettingsPersistError.value = error instanceof Error ? error.message : t("viewerSettings.couldNotSaveReaderSettings");
     }
   }
 

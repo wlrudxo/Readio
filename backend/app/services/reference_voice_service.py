@@ -14,6 +14,7 @@ from typing import Any, Iterable
 
 from fastapi import HTTPException
 
+from ..ui_error import UiError
 from ..config import PROJECTS_DIR, USER_DATA_DIR
 from ..utils.files import ArtifactReadError, read_json, write_json
 from .audio_probe_service import probe_audio_duration_ms
@@ -285,7 +286,7 @@ def _find_asset(library: dict[str, Any], voice_key: str) -> dict[str, Any]:
     for item in library["items"]:
         if str(item.get("voice_key") or "") == normalized_key:
             return item
-    raise HTTPException(status_code=404, detail=f"Managed voice not found: {voice_key}")
+    raise UiError(404, f"Managed voice not found: {voice_key}", "errors.voiceMissing", voice_key)
 
 
 def _clip_status(clip: dict[str, Any]) -> tuple[bool, str | None]:
@@ -438,7 +439,7 @@ def resolve_reference_voice_asset(ref_audio: str) -> dict[str, Any]:
     voice_key = raw[len(MANAGED_VOICE_PREFIX):].strip()
     asset = _find_asset(_voice_library_snapshot(), voice_key)
     if asset.get("enabled") is False:
-        raise HTTPException(status_code=400, detail=f"Managed voice is disabled: {raw}")
+        raise UiError(400, f"Managed voice is disabled: {raw}", "errors.voiceOff", raw)
 
     resolved_clips: list[dict[str, Any]] = []
     for clip in asset["clips"]:
@@ -446,10 +447,15 @@ def resolve_reference_voice_asset(ref_audio: str) -> dict[str, Any]:
             continue
         path = _managed_file_path(clip["path"])
         if not path.is_file():
-            raise HTTPException(status_code=400, detail=f"Managed voice clip is missing: {clip['clip_uid']}")
+            raise UiError(400, f"Managed voice clip is missing: {clip['clip_uid']}", "errors.clipLost", clip['clip_uid'])
         duration_ms = clip.get("duration_ms")
         if duration_ms is None:
-            raise HTTPException(status_code=400, detail=f"Managed voice clip duration is missing: {clip['clip_uid']}")
+            raise UiError(
+                400,
+                f"Managed voice clip duration is missing: {clip['clip_uid']}",
+                "errors.clipDuration",
+                clip['clip_uid'],
+            )
         resolved_clips.append(
             {
                 "clip_uid": clip["clip_uid"],
@@ -459,7 +465,7 @@ def resolve_reference_voice_asset(ref_audio: str) -> dict[str, Any]:
             }
         )
     if not resolved_clips:
-        raise HTTPException(status_code=400, detail=f"Managed voice has no active clips: {raw}")
+        raise UiError(400, f"Managed voice has no active clips: {raw}", "errors.noClips", raw)
 
     total_ms = sum(int(clip["duration_ms"]) for clip in resolved_clips)
     return {
@@ -481,9 +487,9 @@ def get_managed_voice_clip_audio_path(voice_key: str, clip_uid: str) -> Path:
             continue
         path = _managed_file_path(str(clip.get("path") or ""))
         if not path.is_file():
-            raise HTTPException(status_code=404, detail=f"Managed voice clip not found: {clip_uid}")
+            raise UiError(404, f"Managed voice clip not found: {clip_uid}", "errors.clipMissing", clip_uid)
         return path
-    raise HTTPException(status_code=404, detail=f"Managed voice clip not found: {clip_uid}")
+    raise UiError(404, f"Managed voice clip not found: {clip_uid}", "errors.clipMissing", clip_uid)
 
 
 def _collect_source_files(paths: Iterable[str]) -> list[tuple[Path, str]]:
@@ -491,26 +497,31 @@ def _collect_source_files(paths: Iterable[str]) -> list[tuple[Path, str]]:
     for raw_path in paths:
         source = Path(str(raw_path or "").strip()).expanduser().resolve()
         if not source.is_file():
-            raise HTTPException(status_code=400, detail=f"Source audio not found: {source}")
+            raise UiError(400, f"Source audio not found: {source}", "errors.sourceLost", source)
         if source.suffix.lower() not in ALLOWED_REFERENCE_VOICE_SUFFIXES:
-            raise HTTPException(status_code=400, detail=f"Unsupported audio extension: {source.suffix.lower()}")
+            raise UiError(
+                400,
+                f"Unsupported audio extension: {source.suffix.lower()}",
+                "errors.extension",
+                source.suffix.lower(),
+            )
         sources.append((source, source.name))
     if not sources:
-        raise HTTPException(status_code=400, detail="At least one source audio file is required")
+        raise UiError(400, "At least one source audio file is required", "errors.sourceRequired")
     return sources
 
 
 def collect_reference_voice_folder(source_dir: str) -> list[tuple[Path, str]]:
     root = Path(str(source_dir or "").strip()).expanduser().resolve()
     if not root.is_dir():
-        raise HTTPException(status_code=400, detail=f"Source voice folder not found: {root}")
+        raise UiError(400, f"Source voice folder not found: {root}", "errors.sourceFolder", root)
     sources = [
         (path.resolve(), str(path.relative_to(root)).replace("\\", "/"))
         for path in sorted(root.rglob("*"), key=lambda item: str(item).casefold())
         if path.is_file() and path.suffix.lower() in ALLOWED_REFERENCE_VOICE_SUFFIXES
     ]
     if not sources:
-        raise HTTPException(status_code=400, detail="No supported audio files found in selected folder")
+        raise UiError(400, "No supported audio files found in selected folder", "errors.noSupported")
     return sources
 
 
@@ -556,7 +567,7 @@ def _import_clips(
             known_hashes.add(content_hash)
 
         if not imported and not existing_clips:
-            raise HTTPException(status_code=400, detail="No unique, valid audio clips were imported")
+            raise UiError(400, "No unique, valid audio clips were imported", "errors.duplicateClips")
         target_dir.mkdir(parents=True, exist_ok=True)
         for clip in imported:
             staged = staging_dir / Path(str(clip["path"])).name
@@ -698,7 +709,7 @@ def update_reference_voice_clip(voice_key: str, clip_uid: str, patch: dict[str, 
             }
         )
     if not found:
-        raise HTTPException(status_code=404, detail=f"Managed voice clip not found: {clip_uid}")
+        raise UiError(404, f"Managed voice clip not found: {clip_uid}", "errors.clipMissing", clip_uid)
     updated = {**asset, "clips": clips, "asset_revision": int(asset["asset_revision"]) + 1, "updated_at": _now_iso()}
     updated["asset_fingerprint"] = _asset_fingerprint(clips)
     _save_voice_library({"items": [updated if item["voice_key"] == normalized_key else item for item in library["items"]]})
@@ -727,7 +738,7 @@ def delete_reference_voice_clip(voice_key: str, clip_uid: str) -> dict[str, Any]
     asset = _find_asset(library, normalized_key)
     removed = next((clip for clip in asset.get("clips") or [] if str(clip.get("clip_uid")) == clip_uid), None)
     if removed is None:
-        raise HTTPException(status_code=404, detail=f"Managed voice clip not found: {clip_uid}")
+        raise UiError(404, f"Managed voice clip not found: {clip_uid}", "errors.clipMissing", clip_uid)
     clips = [clip for clip in asset.get("clips") or [] if str(clip.get("clip_uid")) != clip_uid]
     clips = [{**clip, "order": index} for index, clip in enumerate(_ordered_clips(clips))]
     updated = {**asset, "clips": clips, "asset_revision": int(asset["asset_revision"]) + 1, "updated_at": _now_iso()}
@@ -821,6 +832,7 @@ def delete_reference_voice(voice_key: str, *, detach_project_casts: bool = False
                 status_code=409,
                 detail={
                     "code": "voice_asset_in_use",
+                    "ui": {"code": "voice.inUse", "params": [len(usages), managed_ref]},
                     "message": f"Voice Asset is assigned to {len(usages)} project character(s): {managed_ref}",
                     "usages": usages,
                 },

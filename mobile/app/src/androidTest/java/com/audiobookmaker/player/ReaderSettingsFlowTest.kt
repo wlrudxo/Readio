@@ -105,30 +105,30 @@ class ReaderSettingsFlowTest {
             compose.runOnIdle { vm.notice.value = null }
             compose.onNodeWithTag("book-search").performTextInput(title)
             compose.onNode(hasText(title) and hasAnyAncestor(hasTestTag("shelf"))).performClick()
-            compose.onNodeWithText("본문 읽기").performClick()
+            compose.onNodeWithText(context.getString(R.string.read_text)).performClick()
             compose.waitUntil(5_000) { compose.onAllNodesWithTag("transcript").fetchSemanticsNodes().isNotEmpty() }
             val first = app.library.scriptCues(fixtureId, "ruby-chapter").first()
             val before = app.library.books.value.single { it.id == fixtureId }
             assertTrue(first.ruby.any { it.reading == "たかし" })
             compose.onNodeWithText(first.text).assertIsDisplayed()
             capture("readio-ruby-default-reader.png")
-            compose.onNodeWithContentDescription("플레이어 설정").performClick()
+            compose.onNodeWithContentDescription(context.getString(R.string.player_settings)).performClick()
             compose.onNodeWithTag("reader-preview").assertIsDisplayed()
             capture("readio-ruby-default-settings.png")
             // Every change applies at once; there is no save or cancel.
-            compose.onNodeWithContentDescription("본문 크게").performScrollTo().performClick()
-            compose.onNodeWithContentDescription("본문 크게").performClick()
+            compose.onNodeWithContentDescription(context.getString(R.string.reader_larger)).performScrollTo().performClick()
+            compose.onNodeWithContentDescription(context.getString(R.string.reader_larger)).performClick()
             compose.onNodeWithTag("text-size-value").assertTextEquals("23")
-            compose.onNode(hasText("명조") and hasAnyAncestor(hasTestTag("reader-font-setting"))).performScrollTo().performClick()
+            compose.onNode(hasText(context.getString(R.string.reader_serif)) and hasAnyAncestor(hasTestTag("reader-font-setting"))).performScrollTo().performClick()
             compose.onNodeWithTag("segment-spacing-setting").performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(0f) }
             compose.onNodeWithTag("horizontal-margin-setting").performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(14f) }
-            compose.onNode(hasText("30초") and hasAnyAncestor(hasTestTag("seek-setting"))).performScrollTo().performClick()
+            compose.onNode(hasText(context.getString(R.string.seek_seconds, 30)) and hasAnyAncestor(hasTestTag("seek-setting"))).performScrollTo().performClick()
             val expected = ReaderLayoutSettings(0, 14, ReaderFont.SERIF, pageMode = false)
             compose.waitUntil(5_000) { settings.readerLayout.value == expected && settings.seekSeconds.value == 30 }
             assertEquals(23, PlayerSettings(context).textSize.value)
             assertEquals(expected, PlayerSettings(context).readerLayout.value)
             capture("readio-player-settings.png")
-            compose.onNodeWithContentDescription("뒤로").performClick()
+            compose.onNodeWithContentDescription(context.getString(R.string.back)).performClick()
             compose.onNodeWithText(first.text).assertIsDisplayed()
             capture("readio-ruby-moon-reader.png")
             compose.activityRule.scenario.recreate()
@@ -138,14 +138,14 @@ class ReaderSettingsFlowTest {
             assertEquals(before.anchor, restored.anchor)
             assertEquals(before.positionMs, restored.positionMs)
             assertEquals(before.bookmarks, restored.bookmarks)
-            compose.onNodeWithContentDescription("뒤로").performClick()
-            compose.onNodeWithText("듣기 시작").performClick()
+            compose.onNodeWithContentDescription(context.getString(R.string.back)).performClick()
+            compose.onNodeWithText(context.getString(R.string.listen_start)).performClick()
             compose.waitUntil(15_000) { PlaybackState.snapshot.value.isPlaying }
             compose.runOnIdle { vm.toggle() }
             compose.waitUntil(5_000) { !PlaybackState.snapshot.value.isPlaying }
             compose.onNodeWithTag("active-script").assertTextEquals(first.text)
-            compose.onNodeWithContentDescription("30초 뒤로").assertIsDisplayed()
-            compose.onNodeWithContentDescription("30초 앞으로").assertIsDisplayed()
+            compose.onNodeWithContentDescription(context.resources.getQuantityString(R.plurals.seek_back, 30, 30)).assertIsDisplayed()
+            compose.onNodeWithContentDescription(context.resources.getQuantityString(R.plurals.seek_forward, 30, 30)).assertIsDisplayed()
             capture("readio-ruby-player.png")
         } finally {
             app.library.books.value.find { it.id == fixtureId }?.let { book ->

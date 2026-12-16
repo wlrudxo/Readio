@@ -12,6 +12,7 @@ from xml.etree import ElementTree as ET
 
 from fastapi import HTTPException
 
+from ..ui_error import UiError
 from .epub_dom_utils import (
     TEXT_BLOCK_TAGS,
     contains_nested_text_block as _contains_nested_text_block,
@@ -538,7 +539,7 @@ def build_document_model(book_id: str, *, save: bool = True, previous_chapter_ui
     epub_path = paths.epub
     epub_contents_dir = paths.epub_contents_dir
     if not epub_path.exists():
-        raise HTTPException(status_code=404, detail=f"EPUB not found: {epub_path}")
+        raise UiError(404, f"EPUB not found: {epub_path}", "errors.epubMissing", epub_path)
     digest = epub_sha256(paths)
     ensure_epub_contents(paths)
 

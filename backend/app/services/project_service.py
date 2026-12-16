@@ -11,6 +11,7 @@ from typing import Any
 
 from fastapi import HTTPException
 
+from ..ui_error import UiError
 from ..config import LOCAL_PROJECT_WORKSPACE_ROOT, PROJECTS_DIR
 from ..utils.files import copy_if_present, ensure_dir, read_json, write_json
 
@@ -25,7 +26,11 @@ def normalize_book_id(value: str) -> str:
 def get_project_dir(book_id: str) -> Path:
     from .listening_library_service import is_package_entry
     if is_package_entry(book_id):
-        raise HTTPException(status_code=403, detail="This is a listening package; production data cannot be accessed or modified")
+        raise UiError(
+            403,
+            "This is a listening package; production data cannot be accessed or modified",
+            "errors.packageLocked",
+        )
     return PROJECTS_DIR / normalize_book_id(book_id)
 
 
@@ -280,7 +285,7 @@ def load_book(book_id: str) -> dict[str, Any]:
     paths = get_book_paths(book_id)
     book = read_json(paths.book_json)
     if not book:
-        raise HTTPException(status_code=404, detail=f"Book not found: {book_id}")
+        raise UiError(404, f"Book not found: {book_id}", "errors.bookMissing", book_id)
     return build_book_record(paths, book)
 
 
@@ -328,13 +333,13 @@ def create_book(
         project_dir = get_project_dir(normalized_id)
         workspace_dir = LOCAL_PROJECT_WORKSPACE_ROOT / normalized_id
         if project_dir.exists() and any(p.is_file() for p in project_dir.rglob("*")):
-            raise HTTPException(status_code=409, detail=f"Book already exists: {normalized_id}")
+            raise UiError(409, f"Book already exists: {normalized_id}", "errors.bookExists", normalized_id)
         if workspace_dir.exists():
             for entry in workspace_dir.iterdir():
                 if entry.name in {"cache", "epub_contents", "epub_contents.json"}:
                     continue
                 if entry.is_file() or any(p.is_file() for p in entry.rglob("*")):
-                    raise HTTPException(status_code=409, detail=f"Local production data exists: {entry}")
+                    raise UiError(409, f"Local production data exists: {entry}", "errors.dataExists", entry)
 
         paths = ensure_project_dirs(normalized_id)
         try:
@@ -441,6 +446,7 @@ def _delete_project_dir(project_dir: Path) -> None:
                     "프로젝트 폴더를 삭제하지 못했습니다. "
                     "열려 있는 파일을 닫고 Google Drive 동기화가 끝난 뒤 다시 시도하세요."
                 ),
+                "ui": {"code": "library.deleteLocked"},
                 "project_dir": str(project_dir),
                 "error": str(error),
             },

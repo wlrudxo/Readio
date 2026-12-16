@@ -1,5 +1,6 @@
 package com.audiobookmaker.player
 
+import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -213,7 +214,7 @@ internal fun PagedReader(book: Book, chapterId: String, vm: BooksViewModel, sele
                 next in pages.indices -> goPage(next, animate = true)
                 forward && index < book.chapters.lastIndex -> goChapter(index + 1, end = false, forward = true, turned = true)
                 !forward && index > 0 -> goChapter(index - 1, end = true, forward = false, turned = true)
-                else -> vm.notice.value = if (forward) "마지막 쪽이에요." else "첫 쪽이에요."
+                else -> vm.notice.value = if (forward) view.context.getString(R.string.page_last) else view.context.getString(R.string.page_first)
             }
         }
         fun jump(uid: String) {
@@ -267,7 +268,7 @@ internal fun PagedReader(book: Book, chapterId: String, vm: BooksViewModel, sele
             }) {
             val failure = chapters[spot.chapterId]?.exceptionOrNull()
             when {
-                failure != null -> Text("본문 오류: ${failure.message}", Modifier.align(Alignment.Center).padding(24.dp),
+                failure != null -> Text(stringResource(R.string.text_error, failure.operationMessage(view.context)), Modifier.align(Alignment.Center).padding(24.dp),
                     color = MaterialTheme.colorScheme.error)
                 spot.pages == null -> CircularProgressIndicator(Modifier.align(Alignment.Center).size(28.dp), color = palette.muted, strokeWidth = 2.dp)
                 else -> AnimatedContent(Triple(spot.chapterId, spot.page, spot.pages), Modifier.fillMaxSize(), transitionSpec = {
@@ -295,7 +296,7 @@ internal fun PagedReader(book: Book, chapterId: String, vm: BooksViewModel, sele
             exit = fadeOut() + slideOutVertically { -it / 2 }) {
             Surface(color = palette.chrome, contentColor = palette.ink, shadowElevation = 2.dp) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = back) { Icon(Icons.Rounded.ArrowBack, "뒤로") }
+                    IconButton(onClick = back) { Icon(Icons.Rounded.ArrowBack, stringResource(R.string.back)) }
                     Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
                         Text(book.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.testTag("viewer-title"))
@@ -326,35 +327,35 @@ internal fun PagedReader(book: Book, chapterId: String, vm: BooksViewModel, sele
                                 Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).fillMaxHeight().background(palette.accent, CircleShape))
                             }
                         })
-                    Text(if (pages == null) "" else "쪽 ${shown + 1}/${pages.size} · 책 $percent%", Modifier.align(Alignment.CenterHorizontally).testTag("page-progress"),
+                    Text(if (pages == null) "" else stringResource(R.string.page_progress, shown + 1, pages.size, percent), Modifier.align(Alignment.CenterHorizontally).testTag("page-progress"),
                         style = MaterialTheme.typography.labelMedium, color = palette.muted)
                     val textPage = pages?.getOrNull(spot.page)?.takeIf { page -> page.pieces.any { it is PagePiece.Lines } }
-                    if (pages != null && textPage == null) Text("문장이 있는 쪽에서 북마크할 수 있어요.",
+                    if (pages != null && textPage == null) Text(stringResource(R.string.bookmark_text_only),
                         Modifier.align(Alignment.CenterHorizontally), style = MaterialTheme.typography.labelMedium, color = palette.muted)
                     Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                         val pageUids = textPage?.let { listOfNotNull(it.anchor) + it.starts }.orEmpty()
                         val pageMark = pageUids.firstNotNullOfOrNull { marks[it]?.firstOrNull() }
-                        ChromeAction(Icons.Rounded.FormatListBulleted, "목차") { chapterMenu = true }
+                        ChromeAction(Icons.Rounded.FormatListBulleted, stringResource(R.string.contents)) { chapterMenu = true }
                         ChromeAction(if (pageMark != null) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                            if (pageMark != null) "북마크 해제" else "북마크", enabled = textPage?.anchor != null) {
+                            if (pageMark != null) stringResource(R.string.bookmark_remove) else stringResource(R.string.bookmark), enabled = textPage?.anchor != null) {
                             if (pageMark != null) vm.removeBookmark(book, pageMark)
                             else textPage?.anchor?.let { vm.bookmarkSentence(book, it) }
                         }
-                        ChromeAction(Icons.Rounded.Bookmarks, "북마크 기록") { bookmarkMenu = true }
+                        ChromeAction(Icons.Rounded.Bookmarks, stringResource(R.string.bookmark_history)) { bookmarkMenu = true }
                         if (book.hasAudio) {
                             val start = uid?.takeIf { book.chapters[index].audio != null }
-                            ChromeAction(Icons.Rounded.Headphones, if (start != null) "여기부터 재생" else "재생 화면",
+                            ChromeAction(Icons.Rounded.Headphones, if (start != null) stringResource(R.string.play_here) else stringResource(R.string.player_screen),
                                 connected && (start != null || playback.hasQueueFor(book.id))) {
                                 if (start != null) vm.playSentence(book, start, false)
                                 played()
                             }
                         }
-                        ChromeAction(Icons.Rounded.Tune, "읽기 설정", onClick = openSettings)
+                        ChromeAction(Icons.Rounded.Tune, stringResource(R.string.reader_settings), onClick = openSettings)
                     }
                 }
             }
         }
-        if (chapterMenu) ChapterSheet(book, spot.chapterId, "읽는 중", { chapterMenu = false }) { id ->
+        if (chapterMenu) ChapterSheet(book, spot.chapterId, stringResource(R.string.reading), { chapterMenu = false }) { id ->
             goChapter(book.chapters.indexOfFirst { it.id == id }, end = false, forward = true, turned = false)
         }
         if (bookmarkMenu) ReaderBookmarkSheet(book, { bookmarkMenu = false }, { mark -> bookmarkMenu = false; jump(mark.anchor.uid) },
@@ -446,11 +447,12 @@ private fun ReaderPageView(chapter: PagedChapter, page: ReaderPage, metrics: Pag
                 }
                 is PagePiece.Picture -> {
                     val image = (chapter.blocks[piece.block] as ReaderBlock.Picture).image
+                    val description = image.alt.ifEmpty { stringResource(R.string.illustration) }
                     val bitmap = rememberBitmap(assetFile(image.file), image, piece.width)
                     Box(Modifier.offset { IntOffset((metrics.width - piece.width) / 2, piece.top) }
                         .size(with(density) { piece.width.toDp() }, with(density) { piece.height.toDp() })
                         .clip(RoundedCornerShape(2.dp)).background(palette.muted.copy(alpha = 0.12f))
-                        .testTag("illustration").semantics { contentDescription = image.alt.ifEmpty { "삽화" } }) {
+                        .testTag("illustration").semantics { contentDescription = description }) {
                         if (bitmap != null) Image(bitmap.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                     }
                 }
@@ -466,10 +468,10 @@ private fun ReaderBookmarkSheet(book: Book, dismiss: () -> Unit, open: (Bookmark
     ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("북마크 · ${book.bookmarks.size}", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                IconButton(onClick = dismiss) { Icon(Icons.Rounded.Close, "북마크 닫기") }
+                Text(stringResource(R.string.bookmark_count, book.bookmarks.size), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                IconButton(onClick = dismiss) { Icon(Icons.Rounded.Close, stringResource(R.string.bookmark_close)) }
             }
-            if (book.bookmarks.isEmpty()) Text("저장된 북마크가 없습니다", color = MaterialTheme.colorScheme.onSurfaceVariant,
+            if (book.bookmarks.isEmpty()) Text(stringResource(R.string.bookmarks_empty), color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 32.dp))
             else LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).testTag("bookmark-history"), contentPadding = PaddingValues(bottom = 24.dp)) {
                 items(book.bookmarks.asReversed(), key = { it.id }) { mark ->
@@ -480,10 +482,10 @@ private fun ReaderBookmarkSheet(book: Book, dismiss: () -> Unit, open: (Bookmark
                                 Text("${book.chapters.find { it.id == mark.chapterId }?.title ?: ""} · ${bookmarkTimestamp(mark.createdAt)}",
                                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(texts[mark.anchor.uid] ?: mark.label, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                if (!mark.resolved) Text("이 버전에서 연결되지 않는 문장", color = MaterialTheme.colorScheme.error)
+                                if (!mark.resolved) Text(stringResource(R.string.bookmark_unresolved), color = MaterialTheme.colorScheme.error)
                             }
                         }
-                        IconButton(onClick = { remove(mark) }) { Icon(Icons.Rounded.DeleteOutline, "북마크 삭제", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        IconButton(onClick = { remove(mark) }) { Icon(Icons.Rounded.DeleteOutline, stringResource(R.string.bookmark_delete), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }

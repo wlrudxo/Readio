@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from "../../i18n";
 import { Folder } from "lucide-vue-next";
 import { computed } from "vue";
 
@@ -28,7 +29,7 @@ const cells = computed(() => Array.from({ length: 4 }, (_, index) => props.books
       :class="dropTarget ? 'ring-2 ring-primary' : 'ring-black/10'"
       role="button"
       tabindex="0"
-      :aria-label="`폴더 ${folder.name}`"
+      :aria-label="t('libraryFolderTile.folder', folder.name)"
       @click="emit('open')"
       @keydown.enter="emit('open')"
       @contextmenu.prevent="emit('menu', $event)"
@@ -62,7 +63,7 @@ const cells = computed(() => Array.from({ length: 4 }, (_, index) => props.books
         <p class="line-clamp-2 text-[13px] font-semibold leading-snug text-white [text-wrap:pretty]">{{ folder.name }}</p>
         <p class="mt-0.5 flex items-center gap-1 text-[11px] tabular-nums text-white/75">
           <Folder :size="11" />
-          {{ books.length }}권
+          {{ t("libraryFolderTile.books", books.length) }}
         </p>
       </div>
     </article>

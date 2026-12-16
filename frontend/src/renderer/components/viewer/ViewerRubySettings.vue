@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from "../../i18n";
 import { ref, watch } from "vue";
 import { fetchJson } from "../../lib/api";
 import { useToastStore } from "../../store/toastStore";
@@ -45,7 +46,7 @@ async function updateEnabled(event: Event) {
     });
     if (token !== generation) return;
     settings.value = saved;
-    toast.pushToast({ type: "success", message: "루비 독음 설정을 적용했습니다." });
+    toast.pushToast({ type: "success", message: t("rubySettings.rubyReadingsApplied") });
     emit("saved");
   } catch (error) {
     if (token === generation) {
@@ -69,9 +70,9 @@ async function updateEnabled(event: Event) {
           class="size-4 shrink-0 rounded border-border/70 text-primary focus:ring-primary/20 disabled:opacity-50"
           @change="updateEnabled"
         >
-        <span>EPUB 루비 독음 사용</span>
+        <span>{{ t("rubySettings.useEPUBRubyReadings") }}</span>
       </label>
-      <span v-if="busy" class="shrink-0 text-xs text-muted-foreground">저장 중…</span>
+      <span v-if="busy" class="shrink-0 text-xs text-muted-foreground">{{ t("libraryBookNotes.saving") }}</span>
     </div>
     <p v-if="errorMessage" role="alert" class="mt-2 text-xs text-destructive">{{ errorMessage }}</p>
   </div>

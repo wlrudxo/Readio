@@ -10,6 +10,7 @@ from typing import Any
 
 from fastapi import HTTPException
 
+from ..ui_error import UiError
 from ..config import LOCAL_RUNTIME_ROOT
 
 LIBRARY_ROOT = LOCAL_RUNTIME_ROOT / "library"
@@ -65,7 +66,7 @@ def get_package_manifest(entry_id: str) -> dict[str, Any]:
     with database() as connection:
         row = connection.execute("SELECT manifest FROM packages WHERE book_id = ?", (package_book_id(entry_id),)).fetchone()
     if row is None:
-        raise HTTPException(status_code=404, detail=f"Package not imported: {entry_id}")
+        raise UiError(404, f"Package not imported: {entry_id}", "errors.notImported", entry_id)
     return json.loads(row["manifest"])
 
 
@@ -78,7 +79,7 @@ def resolve_package(entry_id: str, version: int | None = None) -> tuple[dict[str
     root = LIBRARY_ROOT / manifest["book_id"] / "versions" / str(version or manifest["package_version"])
     if version is not None and version != manifest["package_version"]:
         if not (root / "manifest.json").is_file():
-            raise HTTPException(status_code=404, detail=f"Package version not installed: {version}")
+            raise UiError(404, f"Package version not installed: {version}", "errors.notInstalled", version)
         manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
     return manifest, root
 

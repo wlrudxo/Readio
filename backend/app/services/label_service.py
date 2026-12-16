@@ -4,6 +4,7 @@ import re
 
 from fastapi import HTTPException
 
+from ..ui_error import UiError
 from .character_cast_service import get_character_cast
 from .novel_text_service import get_ai_context, get_reading_evidence
 from .project_state_service import acquire_project_operation
@@ -169,9 +170,11 @@ def validate_speaker_label_items(
         if end_segment_no is not None and segment_no > int(end_segment_no):
             raise HTTPException(status_code=400, detail=f"segment_no={segment_no} is after end_segment_no")
         if speaker not in allowed_speakers:
-            raise HTTPException(
-                status_code=400,
-                detail=f"speaker {speaker!r} is not in character cast allowed_speakers",
+            raise UiError(
+                400,
+                f"speaker {speaker!r} is not in character cast allowed_speakers",
+                "errors.unknownSpeaker",
+                speaker,
             )
 
         seen_segment_nos.add(segment_no)
@@ -608,7 +611,7 @@ def render_labeling_text(
     target_nos = [int(item["segment_no"]) for item in in_range
                   if not only_missing or int(item["segment_no"]) not in labels]
     if not target_nos:
-        raise HTTPException(status_code=404, detail="No target segments in requested range")
+        raise UiError(404, "No target segments in requested range", "errors.noSegments")
     first_index = segments.index(in_range[0])
     last_index = segments.index(in_range[-1])
     window = segments[max(0, first_index - int(context_before_lines)):last_index + 1 + int(context_after_lines)]

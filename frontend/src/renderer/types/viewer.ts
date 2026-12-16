@@ -1,4 +1,6 @@
 export type ViewerChapter = {
+  source?: string;
+  chapter_uid?: string;
   index: number;
   path: string;
   href?: string;

@@ -7,6 +7,7 @@ from typing import Any
 
 from fastapi import HTTPException
 
+from ..ui_error import UiError
 from ..config import LOCAL_REFERENCE_CACHE_DIR
 from .reference_voice_service import VOICE_LIBRARY_DIR, resolve_reference_voice_asset
 from .segment_identity_service import build_segment_uid
@@ -30,7 +31,7 @@ def write_labels_tsv(path: Path, items: list[dict[str, Any]]) -> None:
         segment_no = int(item["segment_no"])
         speaker = item.get("speaker")
         if not speaker:
-            raise HTTPException(status_code=400, detail=f"Speaker missing for segment {segment_no}")
+            raise UiError(400, f"Speaker missing for segment {segment_no}", "errors.speaker", segment_no)
         lines.append(f"{segment_no}\t{speaker}")
     write_text_atomic(path, "\n".join(lines) + "\n", encoding="utf-8")
 
@@ -54,16 +55,21 @@ def build_runtime_voice_map(
         else:
             raw_ref_wavs = entry.get("ref_wavs")
             if not isinstance(raw_ref_wavs, list) or not raw_ref_wavs:
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"Reference clips missing for speaker '{speaker_key}'",
+                raise UiError(
+                    400,
+                    f"Reference clips missing for speaker '{speaker_key}'",
+                    "errors.referenceClips",
+                    speaker_key,
                 )
             resolved_paths = [Path(str(path)).expanduser().resolve() for path in raw_ref_wavs]
             if any(not path.is_file() for path in resolved_paths):
                 missing = next(path for path in resolved_paths if not path.is_file())
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"Reference audio not found for speaker '{speaker_key}': {missing}",
+                raise UiError(
+                    400,
+                    f"Reference audio not found for speaker '{speaker_key}': {missing}",
+                    "errors.referenceMissing",
+                    speaker_key,
+                    missing,
                 )
             clip_payloads = []
             for index, path in enumerate(resolved_paths):
@@ -94,10 +100,7 @@ def build_runtime_voice_map(
 
         ref_wavs = [str(Path(path).resolve()) for path in resolved_asset["ref_wavs"]]
         if not ref_wavs:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Reference clips missing for speaker '{speaker_key}'",
-            )
+            raise UiError(400, f"Reference clips missing for speaker '{speaker_key}'", "errors.referenceClips", speaker_key)
 
         runtime_fingerprint = reference_runtime_fingerprint(
             resolved_asset["asset_fingerprint"], checkpoint, codec_precision, max_ref_seconds, ref_normalize_db,

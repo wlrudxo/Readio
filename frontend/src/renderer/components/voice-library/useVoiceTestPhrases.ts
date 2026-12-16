@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { ref } from "vue";
 import { fetchJson } from "../../lib/api";
 import { useToastStore } from "../../store/toastStore";
@@ -27,7 +28,7 @@ export function useVoiceTestPhrases() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ items }),
       },
-      "대표 문구를 저장하지 못했습니다.",
+      t("voiceTestPhrases.couldNotSavePhrases"),
     );
   }
 
@@ -37,14 +38,14 @@ export function useVoiceTestPhrases() {
       const payload = await fetchJson<PhraseConfig>(
         "/voices/test-phrases",
         undefined,
-        "대표 문구 설정을 불러오지 못했습니다.",
+        t("voiceTestPhrases.couldNotLoadPhraseSettings"),
       );
       phraseItems.value = payload.items;
     } catch (error) {
       phraseItems.value = [];
       toastStore.pushToast({
         type: "error",
-        message: error instanceof Error ? error.message : "대표 문구 설정을 불러오지 못했습니다.",
+        message: error instanceof Error ? error.message : t("voiceTestPhrases.couldNotLoadPhraseSettings"),
         durationMs: 4200,
       });
     } finally {
@@ -63,7 +64,7 @@ export function useVoiceTestPhrases() {
       } catch (error) {
         toastStore.pushToast({
           type: "error",
-          message: error instanceof Error ? error.message : "대표 문구를 저장하지 못했습니다.",
+          message: error instanceof Error ? error.message : t("voiceTestPhrases.couldNotSavePhrases"),
           durationMs: 3600,
         });
       } finally {

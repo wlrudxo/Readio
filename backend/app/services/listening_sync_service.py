@@ -120,8 +120,8 @@ def sync_state() -> dict:
                     "changed_book_ids": sorted(changed), "conflicts": [
                 {"book_id": record["book_id"],
                  "kind": record["kind"],
-                 "current": marks.position_label(entry, local),
-                 "cloud": marks.position_label(entry, record["value"]),
+                 **marks.position_labels(entry, local, "current"),
+                 **marks.position_labels(entry, record["value"], "cloud"),
                  "value": record["value"], "updated_at": record["updated_at"]}
                 for entry, record, local in conflicts]}
         except (OSError, json.JSONDecodeError, ValueError) as exc:

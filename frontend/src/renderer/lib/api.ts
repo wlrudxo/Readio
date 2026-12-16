@@ -1,7 +1,9 @@
+import { t, translateMessage, type UiMessage } from "../i18n";
 export const API_BASE = "http://127.0.0.1:8710";
 
 type ApiErrorPayload = {
-  detail?: string | { message?: string; [key: string]: unknown };
+  ui?: UiMessage;
+  detail?: string | { ui?: UiMessage; message?: string; [key: string]: unknown };
 };
 
 export function apiUrl(path: string) {
@@ -12,6 +14,8 @@ export function apiUrl(path: string) {
 export async function extractApiError(response: Response, fallbackMessage: string) {
   try {
     const payload = (await response.json()) as ApiErrorPayload;
+    if (payload.ui) return translateMessage(payload.ui);
+    if (typeof payload.detail === "object" && payload.detail?.ui) return translateMessage(payload.detail.ui);
     if (typeof payload.detail === "string" && payload.detail) {
       return payload.detail;
     }
@@ -31,7 +35,7 @@ export async function fetchJson<T>(
 ): Promise<T> {
   const response = await fetch(apiUrl(path), init);
   if (!response.ok) {
-    throw new Error(await extractApiError(response, fallbackMessage ?? `Request failed: ${response.status}`));
+    throw new Error(await extractApiError(response, fallbackMessage ?? t("app.requestFailed", response.status)));
   }
   return (await response.json()) as T;
 }
@@ -217,7 +221,7 @@ async function fetchAppConfigWithRetry(): Promise<AppConfig> {
   const maxAttempts = 30;
   for (let attempt = 1; ; attempt += 1) {
     try {
-      return await fetchJson<AppConfig>("/app-config", undefined, "앱 설정을 불러오지 못했습니다.");
+      return await fetchJson<AppConfig>("/app-config", undefined, t("api.couldNotLoadAppSettings"));
     } catch (error) {
       const isNetworkError = error instanceof TypeError;
       if (!isNetworkError || attempt >= maxAttempts) {
@@ -258,7 +262,7 @@ export async function patchAppConfig(patch: Partial<AppConfig>) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(next),
         },
-        "앱 설정을 저장하지 못했습니다.",
+        t("api.couldNotSaveAppSettings"),
       );
       appConfigSaveRevision += 1;
       return cachedAppConfig;
@@ -294,14 +298,14 @@ export type ViewerBookmarkPayload = {
 
 /** Same categories as Readio's scraps. */
 export type ScrapCategory = "UNKNOWN" | "AUDIO_ISSUE";
-export const scrapCategoryLabels: Record<ScrapCategory, string> = { UNKNOWN: "모르는 문장", AUDIO_ISSUE: "음성 오류" };
+export const scrapCategoryLabels: Record<ScrapCategory, string> = { get UNKNOWN() { return t("api.unfamiliarSentence"); }, get AUDIO_ISSUE() { return t("api.audioIssue"); } };
 export type ViewerScrap = ViewerBookmark & { category: ScrapCategory; note: string };
 
 export async function getViewerBookmarks(bookId: string) {
   return fetchJson<{ book_id: string; items: ViewerBookmark[] }>(
     `/books/${encodeURIComponent(bookId)}/bookmarks`,
     undefined,
-    "북마크를 불러오지 못했습니다.",
+    t("bookmarks.couldNotLoadBookmarks"),
   );
 }
 
@@ -313,7 +317,7 @@ export async function addViewerBookmark(bookId: string, payload: ViewerBookmarkP
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     },
-    "북마크를 추가하지 못했습니다.",
+    t("api.couldNotAddBookmark"),
   );
 }
 
@@ -321,13 +325,13 @@ export async function deleteViewerBookmark(bookId: string, bookmarkId: string) {
   return fetchJson<{ book_id: string; items: ViewerBookmark[] }>(
     `/books/${encodeURIComponent(bookId)}/bookmarks/${encodeURIComponent(bookmarkId)}`,
     { method: "DELETE" },
-    "북마크를 해제하지 못했습니다.",
+    t("api.couldNotRemoveBookmark"),
   );
 }
 
 export async function getViewerScraps(bookId: string) {
   return fetchJson<{ book_id: string; items: ViewerScrap[] }>(
-    `/books/${encodeURIComponent(bookId)}/scraps`, undefined, "스크랩을 불러오지 못했습니다.");
+    `/books/${encodeURIComponent(bookId)}/scraps`, undefined, t("api.couldNotLoadClips"));
 }
 
 /** Scraps a sentence, or updates its category and note when it is already scrapped. */
@@ -335,7 +339,7 @@ export async function saveViewerScrap(bookId: string, payload: { segment_uid: st
   return fetchJson<{ book_id: string; item: ViewerScrap; items: ViewerScrap[] }>(
     `/books/${encodeURIComponent(bookId)}/scraps`,
     { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) },
-    "스크랩하지 못했습니다.",
+    t("api.couldNotClipSentence"),
   );
 }
 
@@ -343,12 +347,12 @@ export async function updateViewerScrap(bookId: string, scrapId: string, categor
   return fetchJson<{ book_id: string; items: ViewerScrap[] }>(
     `/books/${encodeURIComponent(bookId)}/scraps/${encodeURIComponent(scrapId)}`,
     { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ category, note }) },
-    "스크랩을 수정하지 못했습니다.",
+    t("api.couldNotEditClip"),
   );
 }
 
 export async function deleteViewerScrap(bookId: string, scrapId: string) {
   return fetchJson<{ book_id: string; items: ViewerScrap[] }>(
     `/books/${encodeURIComponent(bookId)}/scraps/${encodeURIComponent(scrapId)}`,
-    { method: "DELETE" }, "스크랩을 해제하지 못했습니다.");
+    { method: "DELETE" }, t("api.couldNotRemoveClip"));
 }

@@ -78,8 +78,10 @@ def _position(summary: dict, index: dict, position: dict | None) -> dict:
                 "position_segment_no": None, "position_message": None}
     segment = index.get(position["segment_uid"])
     if segment is None:
+        code = "library.unresolved"
         message = f"저장된 감상 위치가 현재 문장에 연결되지 않습니다: {position['segment_uid']}"
     elif not segment["duration_ms"]:
+        code = "library.noDuration"
         message = f"저장된 문장의 음원 길이를 확인할 수 없습니다: {position['segment_uid']}"
     else:
         fraction = min(1, max(0, position["offset_ms"] / segment["duration_ms"]))
@@ -87,7 +89,8 @@ def _position(summary: dict, index: dict, position: dict | None) -> dict:
                 "position_segment_no": segment["segment_no"],
                 "position_percent": (segment["offset"] + fraction) / summary["segment_count"] * 100}
     return {"position_status": "unresolved", "position_percent": None,
-            "position_segment_no": None, "position_message": message}
+            "position_segment_no": None, "position_message": message,
+            "position_ui": {"code": code, "params": [position["segment_uid"]]}}
 
 
 def studio_progress_batch(book_ids: list[str]) -> dict[str, dict]:

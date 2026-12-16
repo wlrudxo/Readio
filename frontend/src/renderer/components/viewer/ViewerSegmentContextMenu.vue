@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from "../../i18n";
 import { BookmarkMinus, BookmarkPlus, Check, ChevronRight, Copy, Headphones, PlayCircle, Sparkles, UserRound } from "lucide-vue-next";
 import { scrapCategoryLabels, type ScrapCategory } from "../../lib/api";
 import { nextTick, ref, type CSSProperties } from "vue";
@@ -89,7 +90,7 @@ defineExpose({
       @click="emit('play')"
     >
       <Headphones :size="15" class="text-primary/80" />
-      <span>음성 재생</span>
+      <span>{{ t("segmentContextMenu.playAudio") }}</span>
     </button>
     <button
       v-for="(label, category) in scrapCategoryLabels"
@@ -100,7 +101,7 @@ defineExpose({
       @click="emit('scrap', category)"
     >
       <BookmarkPlus :size="15" class="text-primary/80" />
-      <span class="min-w-0 flex-1">스크랩 · {{ label }}</span>
+      <span class="min-w-0 flex-1">{{ t("segmentContextMenu.clip", label) }}</span>
       <Check v-if="scrapCategory === category" :size="14" class="shrink-0" />
     </button>
     <button
@@ -110,7 +111,7 @@ defineExpose({
       @click="emit('unscrap')"
     >
       <BookmarkMinus :size="15" class="text-primary/80" />
-      <span>스크랩 해제</span>
+      <span>{{ t("segmentContextMenu.removeClip") }}</span>
     </button>
     <button
       type="button"
@@ -118,7 +119,7 @@ defineExpose({
       @click="emit('copy')"
     >
       <Copy :size="15" class="text-primary/80" />
-      <span>텍스트 복사</span>
+      <span>{{ t("segmentContextMenu.copyText") }}</span>
     </button>
     <button
       v-if="canProduce"
@@ -128,7 +129,7 @@ defineExpose({
       @click="emit('regenerate', false)"
     >
       <PlayCircle :size="15" class="text-primary/80" />
-      <span>음성 재생성</span>
+      <span>{{ t("segmentContextMenu.regenerateAudio") }}</span>
     </button>
     <button
       v-if="canProduce"
@@ -138,7 +139,7 @@ defineExpose({
       @click="emit('regenerate', true)"
     >
       <Sparkles :size="15" class="text-primary/80" />
-      <span>랜덤시드 음성 재생성</span>
+      <span>{{ t("segmentContextMenu.regenerateWithRandomSeed") }}</span>
     </button>
     <div
       v-if="canProduce"
@@ -154,7 +155,7 @@ defineExpose({
         @focus="openSpeakerSubmenu"
       >
         <UserRound :size="15" class="text-primary/80" />
-        <span class="min-w-0 flex-1">화자</span>
+        <span class="min-w-0 flex-1">{{ t("segmentsSection.speaker") }}</span>
         <ChevronRight :size="14" class="text-faint-foreground" />
       </button>
       <div
@@ -167,13 +168,13 @@ defineExpose({
           v-if="loadingSpeakers"
           class="px-3 py-2 text-faint-foreground"
         >
-          불러오는 중...
+          {{ t("segmentContextMenu.loading") }}
         </div>
         <div
           v-else-if="speakerOptions.length === 0"
           class="px-3 py-2 text-faint-foreground"
         >
-          화자 없음
+          {{ t("segmentContextMenu.noSpeaker") }}
         </div>
         <template v-else>
           <button

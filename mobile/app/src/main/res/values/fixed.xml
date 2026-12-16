@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name" translatable="false">Readio</string>
+    <!-- The ruby preview annotates 本 at [5, 6) in the Japanese sample. -->
+    <string name="ruby_sample" translatable="false">静かな朝、本を開いた。</string>
+    <string name="ruby_reading" translatable="false">ほん</string>
+    <string name="theme_sample" translatable="false">あ</string>
+</resources>

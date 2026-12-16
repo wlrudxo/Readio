@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from "../../i18n";
 import { Check, MoreVertical, Star } from "lucide-vue-next";
 
 import { useHoverTooltip } from "../../composables/useHoverTooltip";
@@ -57,7 +58,7 @@ const { showTooltip, hideTooltip } = useHoverTooltip();
     <div
       v-if="book.favorite"
       class="pointer-events-none absolute left-2 top-2 flex size-6 items-center justify-center text-amber-400 drop-shadow-[0_1px_2px_rgba(0,0,0,0.55)]"
-      title="즐겨찾기"
+      :title="t('libraryBookCard.favorites')"
     >
       <Star :size="17" fill="currentColor" />
     </div>
@@ -70,7 +71,7 @@ const { showTooltip, hideTooltip } = useHoverTooltip();
     <button
       type="button"
       class="absolute right-2 top-2 flex size-8 items-center justify-center rounded-full bg-card/85 text-muted-foreground opacity-0 shadow-sm backdrop-blur transition-opacity hover:text-foreground group-hover:opacity-100"
-      title="작업"
+      :title="t('libraryBookCard.actions')"
       @click.stop="emit('menu', $event)"
     >
       <MoreVertical :size="17" />

@@ -1,3 +1,4 @@
+import * as i18n from "../src/renderer/i18n.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -28,6 +29,7 @@ function storeFixture() {
   vm.runInNewContext(code, {
     exports, AbortController, Error, TypeError, setTimeout, console: { error() {} },
     require: name => {
+      if (name.endsWith("/i18n")) return i18n;
       if (name === "vue") return vue;
       if (name === "pinia") return { defineStore: (_id, setup) => setup };
       assert.equal(name, "../lib/api");
@@ -133,6 +135,7 @@ function pageFixture(t) {
     exports, Error, console: { error() {} },
     window: { localStorage: { getItem: () => null }, removeEventListener() {}, cancelAnimationFrame() {} },
     require: name => {
+      if (name.endsWith("/i18n")) return i18n;
       if (name === "vue") return { ...vue, onMounted() {}, onUnmounted: callback => unmounts.push(callback) };
       if (name === "pinia") return { storeToRefs: vue.toRefs };
       if (name === "vue-router") return { useRoute: () => ({ query: {} }), useRouter: () => ({}) };

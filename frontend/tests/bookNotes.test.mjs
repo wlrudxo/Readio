@@ -1,3 +1,4 @@
+import * as i18n from "../src/renderer/i18n.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -20,7 +21,7 @@ async function fixture(editable, fetchJson) {
   const props = { bookId: editable ? "book" : "package:book", editable };
   let load;
   const exports = {};
-  const require = name => name === "vue" ? { ...vue, onMounted: fn => { load = fn; } } : { fetchJson };
+  const require = name => name.endsWith("/i18n") ? i18n : name === "vue" ? { ...vue, onMounted: fn => { load = fn; } } : { fetchJson };
   vm.runInNewContext(compile(script.content), { exports, require, Error });
   vm.runInNewContext(compile(template.code), { exports, require });
   const state = exports.default.setup(props, { expose() {} });
@@ -51,7 +52,7 @@ test("failed save keeps the draft visible until Studio saves it successfully", a
     if (locked) throw new Error("locked");
     return JSON.parse(init.body);
   });
-  assert.match(await html(), /노트가 없습니다/);
+  assert.ok((await html()).includes(i18n.t("libraryBookNotes.noNotes")));
   state.draft.value = "**입력**";
   await state.save();
   assert.match(await html(), /role="alert".*locked.*<textarea.*\*\*입력\*\*/);

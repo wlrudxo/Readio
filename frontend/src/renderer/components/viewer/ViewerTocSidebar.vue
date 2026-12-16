@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t, locale } from "../../i18n";
 import { ChevronsLeft, Eye, EyeOff, LoaderCircle, Trash2 } from "lucide-vue-next";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { hasElectron } from "../../lib/electronBridge";
@@ -14,7 +15,7 @@ import {
 } from "../../lib/compactWindowBridge";
 
 type LeftTab = "toc" | "bookmarks" | "scraps";
-const tabLabels: Record<LeftTab, string> = { toc: "목차", bookmarks: "북마크", scraps: "스크랩" };
+const tabLabels: Record<LeftTab, string> = { toc: t("tocSidebar.contents"), bookmarks: t("sidebarPlayer.bookmark"), scraps: t("tocSidebar.clips") };
 const scrapFilterOptions: (ScrapCategory | null)[] = [null, "UNKNOWN", "AUDIO_ISSUE"];
 
 const props = defineProps<{
@@ -102,14 +103,13 @@ const visibleScraps = computed(() => bySegment(props.scraps.filter(scrap => !scr
 
 function bookmarkSegmentLabel(bookmark: ViewerBookmark) {
   const segmentNo = bookmark.resolved_location?.segment_no;
-  return Number.isFinite(segmentNo) ? `세그먼트 ${segmentNo}` : "위치 확인 필요";
+  return Number.isFinite(segmentNo) ? t("tocSidebar.segmentNumber", segmentNo) : t("libraryProgressBar.checkPosition");
 }
 
 function formatCreatedAt(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  const pad = (number: number) => String(number).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return date.toLocaleString(locale.value, { dateStyle: "short", timeStyle: "short" });
 }
 
 function percentLabel(value: number | null | undefined) {
@@ -118,7 +118,7 @@ function percentLabel(value: number | null | undefined) {
 
 /** Titles can be hidden in viewer settings (spoilers); the number column always shows. */
 function chapterDisplayTitle(chapter: ViewerChapter) {
-  const numberOnlyTitle = chapter.index > 0 ? `챕터 ${chapter.index}` : "표지";
+  const numberOnlyTitle = chapter.index > 0 ? t("tocSidebar.chapterNumber", chapter.index) : t("tocSidebar.cover");
   return props.showChapterTitles ? chapter.title || numberOnlyTitle : numberOnlyTitle;
 }
 
@@ -179,7 +179,7 @@ onBeforeUnmount(() => {
           v-if="activeTab === 'toc'"
           type="button"
           class="flex size-7 shrink-0 items-center justify-center rounded-md text-faint-foreground transition-colors hover:bg-card/70 hover:text-soft-foreground"
-          :title="showChapterTitles ? '챕터 제목 숨기기(스포일러 방지)' : '챕터 제목 보기'"
+          :title="showChapterTitles ? t('tocSidebar.hideChapterTitlesSpoilers') : t('tocSidebar.showChapterTitles')"
           @click="emit('toggle-chapter-titles')"
         >
           <Eye v-if="showChapterTitles" :size="14" />
@@ -188,7 +188,7 @@ onBeforeUnmount(() => {
         <button
           type="button"
           class="flex size-7 shrink-0 items-center justify-center rounded-md text-faint-foreground transition-colors hover:bg-card/70 hover:text-soft-foreground"
-          title="목차 접기"
+          :title="t('tocSidebar.collapseContents')"
           @click="emit('close')"
         >
           <ChevronsLeft :size="14" />
@@ -220,7 +220,7 @@ onBeforeUnmount(() => {
                 {{ chapterDisplayTitle(chapter) }}
               </span>
             </span>
-            <span class="shrink-0 text-[10px] tabular-nums text-faint-foreground" title="책에서 이 챕터가 시작하는 위치">
+            <span class="shrink-0 text-[10px] tabular-nums text-faint-foreground" :title="t('tocSidebar.chapterStartInBook')">
               {{ chapterProgressLabels[chapter.path] ?? "..." }}
             </span>
           </button>
@@ -230,7 +230,7 @@ onBeforeUnmount(() => {
           v-else-if="activeTab === 'toc' && !hasError"
           class="px-4 py-8 text-center text-[12px] text-faint-foreground"
         >
-          챕터를 찾지 못했습니다.
+          {{ t("tocSidebar.chapterNotFound") }}
         </div>
 
         <div v-else-if="activeTab === 'bookmarks' && loadingBookmarks" class="flex h-32 items-center justify-center">
@@ -245,15 +245,15 @@ onBeforeUnmount(() => {
           >
             <button type="button" class="min-w-0 flex-1 text-left" @click="emit('select-bookmark', bookmark)">
               <span class="line-clamp-2 text-[13px] leading-snug text-foreground">{{ bookmark.text || bookmarkSegmentLabel(bookmark) }}</span>
-              <span v-if="bookmark.resolved_location?.stale" class="mt-0.5 block text-[11px] text-warning">연결 안 됨</span>
+              <span v-if="bookmark.resolved_location?.stale" class="mt-0.5 block text-[11px] text-warning">{{ t("tocSidebar.unlinked") }}</span>
               <span class="mt-1 block truncate text-[11px] tabular-nums text-faint-foreground">
-                {{ bookmark.chapter_title || "알 수 없음" }} · {{ percentLabel(bookmark.document_percent) }} · {{ formatCreatedAt(bookmark.created_at) }}
+                {{ bookmark.chapter_title || t("tocSidebar.unknown") }} · {{ percentLabel(bookmark.document_percent) }} · {{ formatCreatedAt(bookmark.created_at) }}
               </span>
             </button>
             <button
               type="button"
               class="shrink-0 rounded-md p-1 text-faint-foreground opacity-0 transition-colors hover:bg-destructive-soft hover:text-destructive group-hover:opacity-100"
-              title="북마크 해제"
+              :title="t('sidebarPlayer.removeBookmark')"
               @click.stop="emit('remove-bookmark', bookmark.id)"
             >
               <Trash2 :size="14" />
@@ -265,7 +265,7 @@ onBeforeUnmount(() => {
           v-else-if="activeTab === 'bookmarks'"
           class="px-4 py-8 text-center text-[12px] text-faint-foreground"
         >
-          북마크 없음 · 플레이어에서 추가
+          {{ t("tocSidebar.noBookmarksAddInPlayer") }}
         </div>
 
         <div v-else-if="activeTab === 'scraps' && loadingScraps" class="flex h-32 items-center justify-center">
@@ -282,9 +282,9 @@ onBeforeUnmount(() => {
               :class="scrapFilter === option ? 'border-primary bg-primary/10 text-primary' : 'border-border/70 bg-card/60 text-muted-foreground hover:text-foreground'"
               @click="scrapFilter = option"
             >
-              {{ option ? scrapCategoryLabels[option] : "전체" }}
+              {{ option ? scrapCategoryLabels[option] : t("tocSidebar.all") }}
             </button>
-            <button type="button" class="ml-auto text-[11px] text-primary" @click="exportScraps">내보내기</button>
+            <button type="button" class="ml-auto text-[11px] text-primary" @click="exportScraps">{{ t("tocSidebar.export") }}</button>
           </div>
           <div
             v-for="scrap in visibleScraps"
@@ -294,13 +294,13 @@ onBeforeUnmount(() => {
             <div class="flex items-start gap-1">
               <button type="button" class="min-w-0 flex-1 text-left" @click="emit('select-scrap', scrap)">
                 <span class="line-clamp-3 text-[13px] leading-snug text-foreground">{{ scrap.text || bookmarkSegmentLabel(scrap) }}</span>
-                <span v-if="scrap.resolved_location?.stale" class="mt-0.5 block text-[11px] text-warning">연결 안 됨</span>
-                <span class="mt-1 block truncate text-[11px] tabular-nums text-faint-foreground">{{ scrap.chapter_title || "알 수 없음" }} · {{ percentLabel(scrap.document_percent) }}</span>
+                <span v-if="scrap.resolved_location?.stale" class="mt-0.5 block text-[11px] text-warning">{{ t("tocSidebar.unlinked") }}</span>
+                <span class="mt-1 block truncate text-[11px] tabular-nums text-faint-foreground">{{ scrap.chapter_title || t("tocSidebar.unknown") }} · {{ percentLabel(scrap.document_percent) }}</span>
               </button>
               <button
                 type="button"
                 class="shrink-0 rounded-md p-1 text-faint-foreground opacity-0 transition-colors hover:bg-destructive-soft hover:text-destructive group-hover:opacity-100"
-                title="스크랩 해제"
+                :title="t('segmentContextMenu.removeClip')"
                 @click.stop="emit('remove-scrap', scrap.id)"
               >
                 <Trash2 :size="14" />
@@ -317,13 +317,13 @@ onBeforeUnmount(() => {
               >
                 {{ label }}
               </button>
-              <button v-if="editingNoteId !== scrap.id" type="button" class="ml-auto max-w-[60%] truncate text-[11px] text-faint-foreground hover:text-primary" :title="scrap.note || undefined" @click="editNote(scrap)">{{ scrap.note || '+ 메모' }}</button>
+              <button v-if="editingNoteId !== scrap.id" type="button" class="ml-auto max-w-[60%] truncate text-[11px] text-faint-foreground hover:text-primary" :title="scrap.note || undefined" @click="editNote(scrap)">{{ scrap.note || t("tocSidebar.memo") }}</button>
             </div>
             <form v-if="editingNoteId === scrap.id" class="mt-2 space-y-1.5" @submit.prevent="saveNote(scrap)">
-              <textarea v-model="noteDraft" aria-label="스크랩 메모" rows="3" class="w-full rounded-md border border-border/70 bg-card p-2 text-xs outline-none focus:border-primary" />
+              <textarea v-model="noteDraft" :aria-label="t('tocSidebar.clipMemo')" rows="3" class="w-full rounded-md border border-border/70 bg-card p-2 text-xs outline-none focus:border-primary" />
               <div class="flex justify-end gap-3 text-xs">
-                <button type="button" class="text-muted-foreground" @click="editingNoteId = ''">취소</button>
-                <button type="submit" class="font-semibold text-primary">저장</button>
+                <button type="button" class="text-muted-foreground" @click="editingNoteId = ''">{{ t("libraryBookNotes.cancel") }}</button>
+                <button type="submit" class="font-semibold text-primary">{{ t("libraryBookNotes.save") }}</button>
               </div>
             </form>
           </div>
@@ -333,7 +333,7 @@ onBeforeUnmount(() => {
           v-else-if="activeTab === 'scraps'"
           class="px-4 py-8 text-center text-[12px] text-faint-foreground"
         >
-          스크랩 없음 · 본문 우클릭으로 추가
+          {{ t("tocSidebar.noClipsRightClickTextTo") }}
         </div>
       </div>
 

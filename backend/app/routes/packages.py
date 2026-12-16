@@ -1,10 +1,11 @@
 import json
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 
+from ..ui_error import UiError
 from ..services import audiobook_package_service as packages
 from ..services import listening_library_service as library
 from ..services.library_read_service import get_audio_path, get_playback
@@ -48,14 +49,14 @@ def publish_readio_library(payload: PublishLibraryRequest) -> StreamingResponse:
 def import_package(payload: ImportPackageRequest) -> dict:
     path = Path(payload.path)
     if not path.is_file():
-        raise HTTPException(status_code=404, detail=f"Package file not found: {path}")
+        raise UiError(404, f"Package file not found: {path}", "errors.packageMissing", path)
     return packages.import_package(path)
 
 
 @router.post("/books/{book_id}/package/export")
 def export_package(book_id: str, payload: ExportPackageRequest) -> dict:
     if library.is_package_entry(book_id):
-        raise HTTPException(status_code=403, detail="Packages do not provide production functions")
+        raise UiError(403, "Packages do not provide production functions", "errors.readOnly")
     output_dir = Path(payload.output_dir) if payload.output_dir else LOCAL_RUNTIME_ROOT / "exports"
     base = Path(payload.base_package_path) if payload.base_package_path else None
     return packages.export_package(book_id, payload.chapter_uids, output_dir, base)
@@ -64,7 +65,7 @@ def export_package(book_id: str, payload: ExportPackageRequest) -> dict:
 @router.post("/books/{book_id}/package/preview")
 def preview_package(book_id: str, payload: PreviewPackageRequest) -> dict:
     if library.is_package_entry(book_id):
-        raise HTTPException(status_code=403, detail="Packages do not provide production functions")
+        raise UiError(403, "Packages do not provide production functions", "errors.readOnly")
     base = Path(payload.base_package_path) if payload.base_package_path else None
     return packages.preview_export(book_id, payload.chapter_uids, base)
 

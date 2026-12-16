@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t, translateMessage } from "../../i18n";
 import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
 import { positionConflicts, sharedBookId } from "../../lib/listeningState";
@@ -22,7 +23,7 @@ async function choose(keep: "current" | "cloud") {
   try {
     await playback.resolvePositionConflict(conflict.value, keep);
   } catch (error) {
-    toastStore.pushToast({ type: "error", message: error instanceof Error ? error.message : "위치를 저장하지 못했습니다." });
+    toastStore.pushToast({ type: "error", message: error instanceof Error ? error.message : t("positionConflictDialog.couldNotSavePosition") });
   } finally {
     saving.value = false;
   }
@@ -32,23 +33,23 @@ async function choose(keep: "current" | "cloud") {
 <template>
   <div v-if="conflict" class="fixed inset-0 z-[220] flex items-center justify-center bg-black/45 px-4">
     <div class="w-full max-w-sm rounded-2xl border border-border bg-card p-5 shadow-2xl">
-      <h3 class="text-lg font-semibold text-foreground">{{ conflict.kind === "reading" ? "읽기 위치 선택" : "재생 위치 선택" }}</h3>
+      <h3 class="text-lg font-semibold text-foreground">{{ conflict.kind === "reading" ? t("positionConflictDialog.chooseReadingPosition") : t("positionConflictDialog.choosePlaybackPosition") }}</h3>
       <dl class="mt-4 space-y-2 text-sm">
         <div class="flex justify-between gap-4">
-          <dt class="font-semibold text-foreground">현재 기기</dt>
-          <dd class="tabular-nums text-muted-foreground">{{ conflict.current }}</dd>
+          <dt class="font-semibold text-foreground">{{ t("positionConflictDialog.thisDevice") }}</dt>
+          <dd class="tabular-nums text-muted-foreground">{{ translateMessage(conflict.current_ui) }}</dd>
         </div>
         <div class="flex justify-between gap-4">
-          <dt class="font-semibold text-foreground">클라우드</dt>
-          <dd class="tabular-nums text-muted-foreground">{{ conflict.cloud }}</dd>
+          <dt class="font-semibold text-foreground">{{ t("positionConflictDialog.cloud") }}</dt>
+          <dd class="tabular-nums text-muted-foreground">{{ translateMessage(conflict.cloud_ui) }}</dd>
         </div>
       </dl>
       <div class="mt-5 flex justify-end gap-2">
         <button type="button" :disabled="saving" class="rounded-md border border-border px-4 py-2 text-sm text-soft-foreground transition-colors hover:bg-muted/60" @click="choose('current')">
-          현재 기기 유지
+          {{ t("positionConflictDialog.keepLocal") }}
         </button>
         <button type="button" :disabled="saving" class="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background transition-colors hover:bg-foreground/90" @click="choose('cloud')">
-          클라우드 위치로
+          {{ t("positionConflictDialog.useCloudPosition") }}
         </button>
       </div>
     </div>

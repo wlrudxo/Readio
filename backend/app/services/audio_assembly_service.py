@@ -8,6 +8,7 @@ from typing import Any
 
 from fastapi import HTTPException
 
+from ..ui_error import UiError
 from ..config import ROOT_DIR
 from .tts_audio_service import (
     DEFAULT_PARAGRAPH_BREAK_PAUSE_MS, DEFAULT_SAME_SPEAKER_PAUSE_MS,
@@ -43,7 +44,7 @@ def build_export_manifest(
 def write_export_wav(export_wav_path: Path, manifest_items: list[dict[str, Any]]) -> tuple[int, int]:
     first_audio = next((item["audio_file"] for item in manifest_items if not item["skip_tts"]), None)
     if first_audio is None:
-        raise HTTPException(status_code=400, detail="No generated spoken audio found in the selected export range")
+        raise UiError(400, "No generated spoken audio found in the selected export range", "errors.noExportAudio")
     with wave.open(str(first_audio), "rb") as source:
         sample_rate = source.getframerate()
         channels = source.getnchannels()

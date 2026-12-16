@@ -19,6 +19,7 @@ from typing import Any, Literal
 
 from fastapi import HTTPException
 
+from ..ui_error import UiError
 from ..config import SHARED_CONFIG_DIR
 from ..utils.files import read_json, write_json
 
@@ -56,7 +57,7 @@ def _update(section: Section, change) -> dict[str, Any]:
 def _clean_name(name: str) -> str:
     cleaned = " ".join(name.split())
     if not cleaned:
-        raise HTTPException(status_code=400, detail="Folder name is empty")
+        raise UiError(400, "Folder name is empty", "errors.folderEmpty")
     return cleaned
 
 
@@ -64,7 +65,7 @@ def _find(layout: dict[str, Any], folder_id: str) -> dict[str, Any]:
     for folder in layout["folders"]:
         if folder["id"] == folder_id:
             return folder
-    raise HTTPException(status_code=404, detail=f"Folder not found: {folder_id}")
+    raise UiError(404, f"Folder not found: {folder_id}", "errors.folderMissing", folder_id)
 
 
 def get_layouts() -> dict[str, dict[str, Any]]:
@@ -123,7 +124,7 @@ def set_folder_books(section: Section, folder_id: str, book_ids: list[str]) -> d
     def change(layout: dict[str, Any]) -> None:
         folder = _find(layout, folder_id)
         if sorted(book_ids) != sorted(folder["book_ids"]):
-            raise HTTPException(status_code=409, detail=f"Folder books changed: {folder_id}")
+            raise UiError(409, f"Folder books changed: {folder_id}", "errors.folderChanged", folder_id)
         folder["book_ids"] = book_ids
 
     return _update(section, change)

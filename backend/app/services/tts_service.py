@@ -13,6 +13,7 @@ from typing import Any
 
 from fastapi import HTTPException
 
+from ..ui_error import UiError, error_message
 from .tts_generation_settings_service import DEFAULT_IRODORI_WORKER_COUNT
 from ..config import LOCAL_TTS_SAMPLES_DIR
 from .character_cast_service import get_character_cast_index
@@ -104,15 +105,15 @@ def synthesize_reference_voice_sample(
     num_steps = resolve_num_steps(checkpoint, num_steps)
     raw_text = str(text or "").strip()
     if not raw_text:
-        raise HTTPException(status_code=400, detail="Sample text is required")
+        raise UiError(400, "Sample text is required", "errors.sampleText")
 
     raw_ref_audio = str(ref_audio or "").strip()
     if not raw_ref_audio:
-        raise HTTPException(status_code=400, detail="Reference audio is required")
+        raise UiError(400, "Reference audio is required", "errors.reference")
 
     lock_acquired = acquire_tts_generation_slot(blocking=False)
     if not lock_acquired:
-        raise HTTPException(status_code=409, detail="Another TTS generation job is already running")
+        raise UiError(409, "Another TTS generation job is already running", "errors.busy")
     try:
         segment_uid = f"sample_{uuid.uuid4().hex[:12]}"
         sample_item: dict[str, Any] = {
@@ -208,6 +209,7 @@ def stream_reference_voice_sample(
         yield emit_json_line(
             {
                 "type": "error",
+                **error_message(exc),
                 "message": str(detail.get("message") or "TTS sample generation failed"),
             }
         )
@@ -231,7 +233,7 @@ def _build_raw_voice_map(
         if item.get("skip_tts"):
             continue
         if not item.get("speaker"):
-            raise HTTPException(400, f"Speaker missing for segment {item['segment_no']}")
+            raise UiError(400, f"Speaker missing for segment {item['segment_no']}", "errors.speaker", item['segment_no'])
         required_speakers.add(item["speaker"])
     if not required_speakers:
         return {}
@@ -240,10 +242,10 @@ def _build_raw_voice_map(
     raw_voice_map = {}
     for speaker in sorted(required_speakers):
         if speaker not in cast:
-            raise HTTPException(400, f"Character cast entry missing for selected speaker '{speaker}'")
+            raise UiError(400, f"Character cast entry missing for selected speaker '{speaker}'", "errors.cast", speaker)
         entry = cast[speaker]
         if not entry["ref_audio"]:
-            raise HTTPException(400, f"Reference clips missing for speaker '{speaker}'")
+            raise UiError(400, f"Reference clips missing for speaker '{speaker}'", "errors.referenceClips", speaker)
         asset = resolve_reference_voice_asset(entry["ref_audio"])
         raw_voice_map[speaker] = {
             "speaker_key": speaker,
@@ -310,6 +312,7 @@ def _stale_tts_project_error(
         status_code=409,
         detail={
             "code": "stale_tts_project_revision",
+            "ui": {"code": "generation.stale"},
             "message": (
                 "Project inputs changed while TTS audio was being generated; "
                 "generated files were not published."
@@ -393,6 +396,7 @@ def _require_tts_generation_inputs_current_locked(
 def _history_after_publish_error(error: OSError) -> HTTPException:
     return HTTPException(500, detail={
         "code": "tts_history_after_publish",
+        "ui": {"code": "generation.history", "params": [str(error)]},
         "message": f"생성 결과가 반영됐지만 작업 이력을 저장하지 못했습니다. {error}",
     })
 
@@ -532,7 +536,7 @@ def _generate_synthesis_events(
     try:
         lock_acquired = acquire_tts_generation_slot(blocking=False)
         if not lock_acquired:
-            raise HTTPException(status_code=409, detail="Another TTS generation job is already running")
+            raise UiError(409, "Another TTS generation job is already running", "errors.busy")
         run_context = start_tts_generation_run(
             book_id=book_id,
             job_id=job.job_id,
@@ -635,6 +639,8 @@ def _generate_synthesis_events(
                 "type": "phase",
                 "phase": "cancel_checkpoint" if cancelled else "checkpoint_publishing",
                 "message": message,
+                "ui": {"code": "generation.stop" if cancelled else "generation.last" if final else "generation.saving",
+                       "params": [count]},
                 "total": len(selected_with_pauses),
                 "cancellable": not final,
             }
@@ -643,6 +649,7 @@ def _generate_synthesis_events(
                 yield {
                     "type": "phase",
                     "phase": "checkpoint_published",
+                    "ui": {"code": "generation.saved", "params": [count]},
                     "message": f"중간 저장 완료 · 세그먼트 {count}개",
                     "total": len(selected_with_pauses),
                 }
@@ -775,6 +782,7 @@ def stream_synthesize_selection(
         detail = exc.detail if isinstance(exc.detail, dict) else {"message": str(exc.detail)}
         error_payload: dict[str, Any] = {
             "type": "error",
+            **error_message(exc),
             "message": str(detail.get("message") or "TTS generation failed"),
         }
         for key in (

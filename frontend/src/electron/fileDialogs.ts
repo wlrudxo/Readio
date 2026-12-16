@@ -45,9 +45,9 @@ function showOpenDialog(options: OpenDialogOptions) {
 }
 
 export function registerFileDialogs(audioFileExtensions: ReadonlySet<string>) {
-  ipcMain.handle("dialog:pick-package", async () => {
+  ipcMain.handle("dialog:pick-package", async (_event, name: string) => {
     const options: OpenDialogOptions = {
-      properties: ["openFile"], filters: [{ name: "Audiobook Package", extensions: ["abk"] }],
+      properties: ["openFile"], filters: [{ name, extensions: ["abk"] }],
     };
     const result = await showOpenDialog(options);
     return result.canceled ? null : result.filePaths[0];
@@ -65,10 +65,10 @@ export function registerFileDialogs(audioFileExtensions: ReadonlySet<string>) {
     return result.filePaths[0];
   });
 
-  ipcMain.handle("dialog:pick-audio", async () => {
+  ipcMain.handle("dialog:pick-audio", async (_event, name: string) => {
     const options: OpenDialogOptions = {
       properties: ["openFile"],
-      filters: [{ name: "Audio", extensions: audioPickerExtensions }],
+      filters: [{ name, extensions: audioPickerExtensions }],
     };
     const result = await showOpenDialog(options);
     if (result.canceled || result.filePaths.length === 0) {
@@ -77,10 +77,10 @@ export function registerFileDialogs(audioFileExtensions: ReadonlySet<string>) {
     return result.filePaths[0];
   });
 
-  ipcMain.handle("dialog:pick-audio-files", async () => {
+  ipcMain.handle("dialog:pick-audio-files", async (_event, name: string) => {
     const options: OpenDialogOptions = {
       properties: ["openFile", "multiSelections"],
-      filters: [{ name: "Audio", extensions: audioPickerExtensions }],
+      filters: [{ name, extensions: audioPickerExtensions }],
     };
     const result = await showOpenDialog(options);
     if (result.canceled || result.filePaths.length === 0) {

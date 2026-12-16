@@ -1,13 +1,14 @@
+import { t, translateMessage, type UiMessage } from "../i18n";
 import { useTtsProgressStore } from "../store/ttsProgressStore";
 import { apiUrl, extractApiError } from "./api";
 
 export type TtsStreamEvent<T> =
   | { type: "job"; job_id?: string; cancel_endpoint?: string }
   | { type: "started"; total?: number }
-  | { type: "phase"; phase?: string; cancellable?: boolean; message?: string; duration_sec?: number; total?: number }
-  | { type: "progress"; current?: number; completed?: number; total?: number; segment_no?: number; message?: string }
+  | { type: "phase"; phase?: string; cancellable?: boolean; ui?: UiMessage; message?: string; duration_sec?: number; total?: number }
+  | { type: "progress"; current?: number; completed?: number; total?: number; segment_no?: number; ui?: UiMessage; message?: string }
   | { type: "complete"; result?: T }
-  | { type: "error"; message?: string };
+  | { type: "error"; ui?: UiMessage; message?: string };
 
 type RunTtsStreamJobOptions<T> = {
   endpoint: string;
@@ -34,15 +35,16 @@ type RunTtsStreamJobResult<T> = {
 };
 
 function resolveTtsPhaseLabel(event: Extract<TtsStreamEvent<unknown>, { type: "phase" }>) {
+  if (event.ui) return translateMessage(event.ui);
   if (event.message) return event.message;
-  if (event.phase === "model_loading") return "모델 불러오는 중";
-  if (event.phase === "model_loaded") return "모델 준비 완료";
-  if (event.phase === "reference_encoding") return "참조 음성 인코딩 중";
-  if (event.phase === "synthesizing") return "음성 합성 중";
-  if (event.phase === "checkpoint_publishing") return "중간 저장 중";
-  if (event.phase === "checkpoint_published") return "중간 저장 완료";
-  if (event.phase === "cancel_checkpoint") return "중지 처리 중";
-  return "생성 준비 중";
+  if (event.phase === "model_loading") return t("ttsStreamJob.loadingModel");
+  if (event.phase === "model_loaded") return t("ttsStreamJob.modelReady");
+  if (event.phase === "reference_encoding") return t("ttsStreamJob.encodingReferenceVoice");
+  if (event.phase === "synthesizing") return t("segments.synthesizingAudio");
+  if (event.phase === "checkpoint_publishing") return t("ttsStreamJob.savingCheckpoint");
+  if (event.phase === "checkpoint_published") return t("ttsStreamJob.checkpointSaved");
+  if (event.phase === "cancel_checkpoint") return t("ttsStreamJob.stopping");
+  return t("segments.preparingGeneration");
 }
 
 export async function runTtsStreamJob<T>(options: RunTtsStreamJobOptions<T>): Promise<RunTtsStreamJobResult<T>> {
@@ -50,7 +52,7 @@ export async function runTtsStreamJob<T>(options: RunTtsStreamJobOptions<T>): Pr
   const fallbackTotal = Math.max(1, Math.round(Number(options.total ?? 1)));
   const progressJobId = ttsProgressStore.startJob({
     title: options.title,
-    detail: options.initialDetail ?? "생성 준비 중",
+    detail: options.initialDetail ?? t("segments.preparingGeneration"),
     total: fallbackTotal,
   });
 
@@ -60,10 +62,10 @@ export async function runTtsStreamJob<T>(options: RunTtsStreamJobOptions<T>): Pr
   try {
     const response = await fetch(apiUrl(options.endpoint), options.request);
     if (!response.ok) {
-      throw new Error(await extractApiError(response, `${options.errorPrefix ?? "TTS generation failed"}: ${response.status}`));
+      throw new Error(await extractApiError(response, `${options.errorPrefix ?? t("segments.ttsFailed")}: ${response.status}`));
     }
     if (!response.body) {
-      throw new Error(options.emptyBodyMessage ?? "Streaming response body is missing");
+      throw new Error(options.emptyBodyMessage ?? t("app.noStream"));
     }
 
     const reader = response.body.getReader();
@@ -94,7 +96,7 @@ export async function runTtsStreamJob<T>(options: RunTtsStreamJobOptions<T>): Pr
         ttsProgressStore.updateJob(progressJobId, {
           total: Number(event.total ?? fallbackTotal),
           completed: 0,
-          detail: "작업 시작",
+          detail: t("ttsStreamJob.jobStarted"),
         });
       } else if (event.type === "phase") {
         ttsProgressStore.updateJob(progressJobId, {
@@ -110,17 +112,17 @@ export async function runTtsStreamJob<T>(options: RunTtsStreamJobOptions<T>): Pr
         ttsProgressStore.updateJob(progressJobId, {
           total: Number(event.total ?? fallbackTotal),
           completed,
-          detail: options.progressDetail?.(event) ?? "음성 합성 중",
+          detail: event.ui ? translateMessage(event.ui) : options.progressDetail?.(event) ?? t("segments.synthesizingAudio"),
         });
       } else if (event.type === "complete") {
         finalPayload = event.result ?? null;
         ttsProgressStore.updateJob(progressJobId, {
           cancelEndpoint: "",
-          detail: options.completeDetail ?? "마무리 중",
+          detail: options.completeDetail ?? t("ttsStreamJob.finishing"),
         });
         options.onComplete?.(finalPayload);
       } else if (event.type === "error") {
-        throw new Error(event.message || options.errorMessage || "TTS generation failed");
+        throw new Error(event.ui ? translateMessage(event.ui) : event.message || options.errorMessage || t("segments.ttsFailed"));
       }
     }
 
@@ -140,7 +142,7 @@ export async function runTtsStreamJob<T>(options: RunTtsStreamJobOptions<T>): Pr
       }
     }
 
-    if (finalPayload === null) throw new Error("완료 결과 없이 응답이 종료됐습니다.");
+    if (finalPayload === null) throw new Error(t("ttsStreamJob.responseEndedWithoutAResult"));
     return {
       jobId: progressJobId,
       cancel: (completed: number) => ttsProgressStore.cancelJob(progressJobId, completed),
@@ -150,7 +152,7 @@ export async function runTtsStreamJob<T>(options: RunTtsStreamJobOptions<T>): Pr
       finish: (detail?: string) => ttsProgressStore.finishJob(progressJobId, detail),
     };
   } catch (error) {
-    ttsProgressStore.failJob(progressJobId, options.errorMessage ?? "생성 실패");
+    ttsProgressStore.failJob(progressJobId, options.errorMessage ?? t("ttsStreamJob.generationFailed"));
     throw error;
   }
 }

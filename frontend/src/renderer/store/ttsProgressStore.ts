@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { computed, ref } from "vue";
 import { defineStore } from "pinia";
 import { playCompletionSound } from "../lib/completionSound";
@@ -70,7 +71,7 @@ export const useTtsProgressStore = defineStore("tts-progress", () => {
     const job: TtsProgressJob = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       title: input.title,
-      detail: input.detail ?? "생성 준비 중",
+      detail: input.detail ?? t("segments.preparingGeneration"),
       total,
       completed: 0,
       status: "running",
@@ -95,11 +96,11 @@ export const useTtsProgressStore = defineStore("tts-progress", () => {
     });
   }
 
-  function markCancelling(id: string, detail = "중지 요청 중...") {
+  function markCancelling(id: string, detail = t("ttsProgress.requestingStop")) {
     updateJob(id, { detail, cancelling: true });
   }
 
-  function finishJob(id: string, detail = "생성 완료") {
+  function finishJob(id: string, detail = t("ttsProgress.generationComplete")) {
     jobs.value = jobs.value.map((job) =>
       job.id === id
         ? {
@@ -119,13 +120,13 @@ export const useTtsProgressStore = defineStore("tts-progress", () => {
   function cancelJob(id: string, completed: number) {
     jobs.value = jobs.value.map((job) =>
       job.id === id
-        ? { ...job, status: "cancelled", completed, detail: `중지됨 · ${completed}개 세그먼트 반영` }
+        ? { ...job, status: "cancelled", completed, detail: t("ttsProgress.stoppedSegmentsApplied", completed) }
         : job,
     );
     scheduleDismiss(id);
   }
 
-  function failJob(id: string, detail = "생성 실패") {
+  function failJob(id: string, detail = t("ttsStreamJob.generationFailed")) {
     jobs.value = jobs.value.map((job) =>
       job.id === id
         ? {

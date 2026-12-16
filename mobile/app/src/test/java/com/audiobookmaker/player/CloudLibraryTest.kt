@@ -123,7 +123,7 @@ class CloudLibraryTest {
         source.text = catalog(row("book", 3, wrong.length()))
         source.files["book-v3.abk"] = wrong.readBytes()
         cloud.refresh()
-        assertTrue(runCatching { install(cloud, repo, "book") }.exceptionOrNull()!!.message!!.contains("카탈로그"))
+        assertTrue(runCatching { install(cloud, repo, "book") }.exceptionOrNull()!!.message!!.contains(context.getString(R.string.catalog_mismatch)))
         assertEquals(2, repo.books.value.single().packageVersion)
         assertEquals(uid, repo.books.value.single().readingUid)
         assertFalse(File(folder.root, "cloud/download.abk.part").exists())

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from "../../i18n";
 import type { VoiceSourceSet, LibraryVoice, LibraryVoiceClip } from "./voiceTestTypes";
 import { useVoiceTestPhrases } from "./useVoiceTestPhrases";
 import { useVoiceTestAudio } from "./useVoiceTestAudio";
@@ -217,10 +218,10 @@ function formatDuration(value: number | null | undefined) {
 }
 
 function genderLabel(gender: string) {
-  if (gender === "female") return "여성";
-  if (gender === "male") return "남성";
-  if (gender === "other") return "기타";
-  return "미지정";
+  if (gender === "female") return t("voiceSourceTestTab.female");
+  if (gender === "male") return t("voiceSourceTestTab.male");
+  if (gender === "other") return t("voiceSourceTestTab.other");
+  return t("voiceSourceTestTab.unspecified");
 }
 
 function isSourceClipSelected(id: string) {
@@ -295,7 +296,7 @@ async function shuffleSourceClips() {
     shuffled.push(shuffled.shift()!);
   }
 
-  await persistSourceClipOrder(shuffled, "shuffle", "음원 순서를 섞지 못했습니다.");
+  await persistSourceClipOrder(shuffled, "shuffle", t("voiceSourceTestTab.couldNotShuffleSources"));
 }
 
 async function sortSourceClipsByDuration(direction: "longest" | "shortest") {
@@ -317,8 +318,8 @@ async function sortSourceClipsByDuration(direction: "longest" | "shortest") {
   });
 
   const failureMessage = direction === "longest"
-    ? "음원을 긴 순으로 정렬하지 못했습니다."
-    : "음원을 짧은 순으로 정렬하지 못했습니다.";
+    ? t("voiceSourceTestTab.couldNotSortLongestFirst")
+    : t("voiceSourceTestTab.couldNotSortShortestFirst");
   await persistSourceClipOrder(sorted, direction, failureMessage);
 }
 
@@ -351,7 +352,7 @@ async function loadPool() {
       return;
     }
     if (!response.ok) {
-      throw new Error(await extractApiError(response, "음원 목록을 불러오지 못했습니다."));
+      throw new Error(await extractApiError(response, t("voiceSourceTestTab.couldNotLoadSources")));
     }
     const payload = (await response.json()) as VoiceSourceSet;
     sourceSet.value = payload;
@@ -359,7 +360,7 @@ async function loadPool() {
   } catch (error) {
     toastStore.pushToast({
       type: "error",
-      message: error instanceof Error ? error.message : "음원 목록을 불러오지 못했습니다.",
+      message: error instanceof Error ? error.message : t("voiceSourceTestTab.couldNotLoadSources"),
       durationMs: 3600,
     });
   } finally {
@@ -370,14 +371,14 @@ async function loadPool() {
 async function pickAndImportSourceFiles() {
   await pickAndImportSourcePaths(
     "dialog:pick-audio-files",
-    "선택한 파일에서 지원되는 음성을 찾지 못했습니다.",
+    t("voiceSourceTestTab.noSupportedAudioInSelectedFiles"),
   );
 }
 
 async function pickAndImportSourceFolder() {
   await pickAndImportSourcePaths(
     "dialog:pick-audio-folder-files",
-    "선택한 폴더 바로 아래에 지원되는 음성 파일이 없습니다.",
+    t("voiceSourceTestTab.noSupportedFilesDirectlyInThis"),
   );
 }
 
@@ -388,7 +389,7 @@ async function pickAndImportSourcePaths(channel: string, emptyMessage: string) {
   } catch (error) {
     toastStore.pushToast({
       type: "error",
-      message: error instanceof Error ? error.message : "음원 위치를 열지 못했습니다.",
+      message: error instanceof Error ? error.message : t("voiceSourceTestTab.couldNotOpenSourceLocation"),
       durationMs: 3600,
     });
     return;
@@ -415,7 +416,7 @@ async function pickAndImportSourcePaths(channel: string, emptyMessage: string) {
           filter_extreme_durations: filterExtremeImportDurations.value,
         }),
       },
-      "음원 가져오기에 실패했습니다.",
+      t("voiceSourceTestTab.audioImportFailed"),
     );
     sourceSet.value = payload;
     selectAllSourceClips();
@@ -424,15 +425,15 @@ async function pickAndImportSourcePaths(channel: string, emptyMessage: string) {
     const imported = Number(payload.imported_count ?? 0);
     const filteredSeconds = Number(payload.filtered_duration_sec ?? 0);
     const msg = filtered > 0
-      ? `${imported}개 추가 · 길이 조건으로 ${filtered}개(${filteredSeconds.toFixed(1)}초) 제외`
+      ? t("voiceSourceTestTab.addedExcludedByDuration", imported, filtered, filteredSeconds.toFixed(1))
       : skipped > 0
-        ? `${imported}개를 추가하고 ${skipped}개를 건너뛰었습니다.`
-        : `레퍼런스 클립 ${imported}개를 추가했습니다.`;
+        ? t("voiceSourceTestTab.addedSkipped", imported, skipped)
+        : t("voiceSourceTestTab.referenceClipsAdded", imported);
     toastStore.pushToast({ type: "success", message: msg, durationMs: 2600 });
   } catch (error) {
     toastStore.pushToast({
       type: "error",
-      message: error instanceof Error ? error.message : "음원 가져오기에 실패했습니다.",
+      message: error instanceof Error ? error.message : t("voiceSourceTestTab.audioImportFailed"),
       durationMs: 4200,
     });
   } finally {
@@ -460,15 +461,15 @@ async function toggleLibraryPreview(id: string) {
     const payload = await fetchJson<{ item: { clips?: LibraryVoiceClip[] } }>(
       `/voices/library/${encodeURIComponent(id)}`,
       undefined,
-      "음성 클립을 불러오지 못했습니다.",
+      t("voiceSourceTestTab.couldNotLoadVoiceClips"),
     );
     const clip = payload.item.clips?.find((item) => item.enabled && item.file_exists);
-    if (!clip) throw new Error("재생 가능한 활성 클립이 없습니다.");
+    if (!clip) throw new Error(t("voiceSourceTestTab.noPlayableActiveClips"));
     toggleAudio(key, apiUrl(`/voices/library/${encodeURIComponent(id)}/clips/${encodeURIComponent(clip.clip_uid)}/audio`));
   } catch (error) {
     toastStore.pushToast({
       type: "error",
-      message: error instanceof Error ? error.message : "음성 클립을 불러오지 못했습니다.",
+      message: error instanceof Error ? error.message : t("voiceSourceTestTab.couldNotLoadVoiceClips"),
       durationMs: 3000,
     });
   }
@@ -493,13 +494,13 @@ async function openLibraryDialog() {
     const payload = await fetchJson<{ items?: LibraryVoice[] }>(
       "/voices/library",
       undefined,
-      "음성함을 불러오지 못했습니다.",
+      t("voiceSourceTestTab.couldNotLoadVoices"),
     );
     libraryVoices.value = (payload.items ?? []).filter((voice) => voice.ready);
   } catch (error) {
     toastStore.pushToast({
       type: "error",
-      message: error instanceof Error ? error.message : "음성함을 불러오지 못했습니다.",
+      message: error instanceof Error ? error.message : t("voiceSourceTestTab.couldNotLoadVoices"),
       durationMs: 3600,
     });
   } finally {
@@ -519,7 +520,7 @@ async function confirmAddLibrary() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ voice_ids: voiceIds }),
       },
-      "라이브러리 음성 추가에 실패했습니다.",
+      t("voiceSourceTestTab.couldNotAddLibraryVoices"),
     );
     sourceSet.value = payload;
     selectAllSourceClips();
@@ -527,13 +528,13 @@ async function confirmAddLibrary() {
     libraryOpen.value = false;
     toastStore.pushToast({
       type: "success",
-      message: `라이브러리 음성 ${voiceIds.length}개를 추가했습니다.`,
+      message: t("voiceSourceTestTab.libraryVoicesAdded", voiceIds.length),
       durationMs: 2400,
     });
   } catch (error) {
     toastStore.pushToast({
       type: "error",
-      message: error instanceof Error ? error.message : "라이브러리 음성 추가에 실패했습니다.",
+      message: error instanceof Error ? error.message : t("voiceSourceTestTab.couldNotAddLibraryVoices"),
       durationMs: 3600,
     });
   } finally {
@@ -554,19 +555,19 @@ async function deleteClips(clipIds: string[]) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ clip_ids: clipIds }),
       },
-      "음원 삭제에 실패했습니다.",
+      t("voiceSourceTestTab.audioDeletionFailed"),
     );
     sourceSet.value = payload;
     pruneSelection(payload.clips);
     toastStore.pushToast({
       type: "success",
-      message: `클립 ${clipIds.length}개를 삭제했습니다.`,
+      message: t("voiceSourceTestTab.clipsDeleted", clipIds.length),
       durationMs: 2200,
     });
   } catch (error) {
     toastStore.pushToast({
       type: "error",
-      message: error instanceof Error ? error.message : "음원 삭제에 실패했습니다.",
+      message: error instanceof Error ? error.message : t("voiceSourceTestTab.audioDeletionFailed"),
       durationMs: 3600,
     });
   } finally {
@@ -595,7 +596,7 @@ async function clearSourceClipsAfterRegistration() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ clip_ids: clipIds }),
       },
-      "등록한 음원 목록을 비우지 못했습니다.",
+      t("voiceSourceTestTab.couldNotClearRegisteredSources"),
     );
     sourceSet.value = payload;
     selectedSourceClipIds.value = new Set();
@@ -603,7 +604,7 @@ async function clearSourceClipsAfterRegistration() {
   } catch (error) {
     toastStore.pushToast({
       type: "warning",
-      message: error instanceof Error ? `음성함 등록은 완료됐지만 음원 목록 정리에 실패했습니다: ${error.message}` : "음성함 등록은 완료됐지만 음원 목록을 비우지 못했습니다.",
+      message: error instanceof Error ? t("voiceSourceTestTab.voiceRegisteredButCleanupFailed", error.message) : t("voiceSourceTestTab.voiceRegisteredButListCouldNot"),
       durationMs: 4200,
     });
     return false;
@@ -616,7 +617,7 @@ async function generateVoiceTestRun() {
     || selectedSourceClipIds.value.size === 0
     || selectedPhraseTexts.value.length === 0
   ) {
-    toastStore.pushToast({ type: "warning", message: "레퍼런스 음원과 문장을 선택하세요.", durationMs: 3000 });
+    toastStore.pushToast({ type: "warning", message: t("voiceSourceTestTab.selectReferenceAudioAndASentence"), durationMs: 3000 });
     return;
   }
   const phraseSnapshot = selectedPhraseItems.value.map((phrase) => ({
@@ -628,12 +629,12 @@ async function generateVoiceTestRun() {
     const tts = appSettingsStore.appSettings.tts;
     const streamJob = await runTtsStreamJob<VoiceTestRunResult>({
       endpoint: "/voices/test-runs/stream",
-      title: "음원 테스트 생성",
-      initialDetail: "테스트 생성 준비 중",
+      title: t("voiceSourceTestTab.generateAudioTest"),
+      initialDetail: t("voiceSourceTestTab.preparingTest"),
       total: phraseSnapshot.length,
-      errorPrefix: "음원 테스트 생성 실패",
-      errorMessage: "음원 테스트 생성에 실패했습니다.",
-      progressDetail: () => "테스트 음성 합성 중",
+      errorPrefix: t("voiceSourceTestTab.audioTestFailed"),
+      errorMessage: t("voiceSourceTestTab.couldNotGenerateAudioTest"),
+      progressDetail: () => t("voiceSourceTestTab.synthesizingTest"),
       request: {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -646,16 +647,16 @@ async function generateVoiceTestRun() {
         }),
       },
     });
-    if (!streamJob.result) throw new Error("음원 테스트 생성 결과가 없습니다.");
+    if (!streamJob.result) throw new Error(t("voiceSourceTestTab.noAudioTestResult"));
     voiceTestRun.value = {
       ...streamJob.result,
       phrase_notes: phraseSnapshot.map((phrase) => phrase.note),
     };
-    streamJob.finish("음원 테스트 생성 완료");
+    streamJob.finish(t("voiceSourceTestTab.audioTestReady"));
   } catch (error) {
     toastStore.pushToast({
       type: "error",
-      message: error instanceof Error ? error.message : "음원 테스트 생성에 실패했습니다.",
+      message: error instanceof Error ? error.message : t("voiceSourceTestTab.couldNotGenerateAudioTest"),
       durationMs: 4600,
     });
   } finally {
@@ -684,15 +685,15 @@ onMounted(() => {
       <div class="space-y-3 border-b border-border/70 p-4">
         <div class="flex items-center justify-between gap-2">
           <p class="text-xs font-semibold text-muted-foreground">
-            음원 {{ sourceClips.length }}개 · {{ selectedSourceClipIds.size }}개 선택
+            {{ t("voiceSourceTestTab.sourcesSelected", sourceClips.length, selectedSourceClipIds.size) }}
           </p>
           <div class="flex items-center gap-1">
             <button
               type="button"
               class="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-border/70 bg-card text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
               :disabled="sourceClips.length < 2 || clipOrderAction !== null"
-              title="음원 순서 무작위로 섞기"
-              aria-label="음원 순서 무작위로 섞기"
+              :title="t('voiceSourceTestTab.shuffleSources')"
+              :aria-label="t('voiceSourceTestTab.shuffleSources')"
               @click="shuffleSourceClips"
             >
               <LoaderCircle v-if="clipOrderAction === 'shuffle'" :size="13" class="animate-spin" />
@@ -702,8 +703,8 @@ onMounted(() => {
               type="button"
               class="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-border/70 bg-card text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
               :disabled="sourceClips.length < 2 || clipOrderAction !== null"
-              title="길이 긴 순으로 정렬"
-              aria-label="길이 긴 순으로 정렬"
+              :title="t('voiceSourceTestTab.longestFirst')"
+              :aria-label="t('voiceSourceTestTab.longestFirst')"
               @click="sortSourceClipsByDuration('longest')"
             >
               <LoaderCircle v-if="clipOrderAction === 'longest'" :size="13" class="animate-spin" />
@@ -713,8 +714,8 @@ onMounted(() => {
               type="button"
               class="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-border/70 bg-card text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
               :disabled="sourceClips.length < 2 || clipOrderAction !== null"
-              title="길이 짧은 순으로 정렬"
-              aria-label="길이 짧은 순으로 정렬"
+              :title="t('voiceSourceTestTab.shortestFirst')"
+              :aria-label="t('voiceSourceTestTab.shortestFirst')"
               @click="sortSourceClipsByDuration('shortest')"
             >
               <LoaderCircle v-if="clipOrderAction === 'shortest'" :size="13" class="animate-spin" />
@@ -727,33 +728,33 @@ onMounted(() => {
             type="button"
             class="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md border border-border/70 bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
             :disabled="addingLibrary"
-            title="검증된 라이브러리 음성에서 추가"
+            :title="t('voiceSourceTestTab.addVerifiedLibraryVoices')"
             @click="openLibraryDialog"
           >
             <Library :size="13" />
-            라이브러리
+            {{ t("sidebarNav.library") }}
           </button>
           <button
             type="button"
             class="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
             :disabled="importingSourceSet"
-            title="오디오 파일을 여러 개 골라 추가"
+            :title="t('voiceSourceTestTab.addMultipleAudioFiles')"
             @click="pickAndImportSourceFiles"
           >
             <LoaderCircle v-if="importingSourceSet" :size="13" class="animate-spin" />
             <Import v-else :size="13" />
-            파일 선택
+            {{ t("voiceSourceTestTab.selectFiles") }}
           </button>
           <button
             type="button"
             class="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md border border-primary/30 bg-card px-3 text-xs font-semibold text-primary hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-50"
             :disabled="importingSourceSet"
-            title="선택한 폴더 바로 아래의 음성 파일을 추가"
+            :title="t('voiceSourceTestTab.addAudioFilesDirectlyInSelected')"
             @click="pickAndImportSourceFolder"
           >
             <LoaderCircle v-if="importingSourceSet" :size="13" class="animate-spin" />
             <FolderOpen v-else :size="13" />
-            폴더 선택
+            {{ t("voiceSourceTestTab.selectFolder") }}
           </button>
         </div>
 
@@ -764,7 +765,7 @@ onMounted(() => {
             :disabled="sourceClips.length === 0"
             @click="selectAllSourceClips"
           >
-            전체 선택
+            {{ t("voiceSourceTestTab.selectAll") }}
           </button>
           <button
             type="button"
@@ -772,7 +773,7 @@ onMounted(() => {
             :disabled="selectedSourceClipIds.size === 0"
             @click="clearSelectedSourceClips"
           >
-            선택 해제
+            {{ t("voiceSourceTestTab.deselect") }}
           </button>
           <button
             type="button"
@@ -782,7 +783,7 @@ onMounted(() => {
           >
             <LoaderCircle v-if="deletingClips" :size="12" class="animate-spin" />
             <Trash2 v-else :size="12" />
-            선택 삭제
+            {{ t("voiceSourceTestTab.deleteSelected") }}
           </button>
         </div>
       </div>
@@ -792,13 +793,13 @@ onMounted(() => {
           v-if="loadingPool"
           class="flex items-center justify-center gap-2 p-6 text-sm text-muted-foreground"
         >
-          <LoaderCircle :size="15" class="animate-spin" /> 불러오는 중…
+          <LoaderCircle :size="15" class="animate-spin" /> {{ t("libraryBookNotes.loading") }}
         </div>
         <div
           v-else-if="sourceClips.length === 0"
           class="rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground"
         >
-          "파일 선택" 또는 "폴더 선택"으로 음원을 추가하세요.
+          {{ t("voiceSourceTestTab.addAudioWithSelectFilesOr") }}
         </div>
         <div v-else class="space-y-2">
           <div
@@ -833,7 +834,7 @@ onMounted(() => {
                 type="button"
                 class="inline-flex size-7 items-center justify-center rounded-md border border-destructive/20 bg-card text-destructive hover:bg-destructive-soft disabled:cursor-not-allowed disabled:opacity-50"
                 :disabled="deletingClips"
-                title="이 음원 삭제"
+                :title="t('voiceSourceTestTab.deleteThisSource')"
                 @click="deleteOneClip(clip)"
               >
                 <Trash2 :size="12" />
@@ -852,26 +853,26 @@ onMounted(() => {
         >
           <span class="inline-flex items-center gap-1.5">
             <MessageSquareText :size="14" />
-            대표 문구 {{ enabledPhraseCount }}개 선택됨
+            {{ t("voiceSourceTestTab.samplePhrasesSelected", enabledPhraseCount) }}
           </span>
-          <span class="text-muted-foreground">관리</span>
+          <span class="text-muted-foreground">{{ t("voiceSourceTestTab.manage") }}</span>
         </button>
         <div class="grid grid-cols-3 divide-x divide-border/70 rounded-md bg-muted/50 py-2 text-center">
           <div class="px-2">
-            <p class="text-[10px] font-semibold text-muted-foreground">선택 음원</p>
-            <p class="mt-0.5 text-sm font-bold tabular-nums text-foreground">{{ selectedSourceClipIds.size }}개</p>
+            <p class="text-[10px] font-semibold text-muted-foreground">{{ t("voiceSourceTestTab.selectedAudio") }}</p>
+            <p class="mt-0.5 text-sm font-bold tabular-nums text-foreground">{{ t("libraryMetadataDialog.itemCount", selectedSourceClipIds.size) }}</p>
           </div>
           <div class="px-2">
-            <p class="text-[10px] font-semibold text-muted-foreground">실사용 길이</p>
+            <p class="text-[10px] font-semibold text-muted-foreground">{{ t("voiceSourceTestTab.usableLength") }}</p>
             <p class="mt-0.5 text-sm font-bold tabular-nums text-foreground">{{ formatDuration(effectiveReferenceDurationSec) }}</p>
-            <p v-if="selectedReferenceDurationSec > configuredMaxRefSeconds" class="text-[10px] tabular-nums text-muted-foreground">전체 {{ formatDuration(selectedReferenceDurationSec) }}</p>
+            <p v-if="selectedReferenceDurationSec > configuredMaxRefSeconds" class="text-[10px] tabular-nums text-muted-foreground">{{ t("voiceSourceTestTab.total", formatDuration(selectedReferenceDurationSec)) }}</p>
           </div>
           <div class="px-2">
-            <p class="text-[10px] font-semibold text-muted-foreground">생성 문구</p>
-            <p class="mt-0.5 text-sm font-bold tabular-nums text-foreground">{{ enabledPhraseCount }}개</p>
+            <p class="text-[10px] font-semibold text-muted-foreground">{{ t("voiceSourceTestTab.phrases") }}</p>
+            <p class="mt-0.5 text-sm font-bold tabular-nums text-foreground">{{ t("libraryMetadataDialog.itemCount", enabledPhraseCount) }}</p>
           </div>
         </div>
-        <p class="text-xs text-muted-foreground">{{ getTtsModel(appSettingsStore.appSettings.tts.checkpoint).label }} · {{ appSettingsStore.appSettings.tts.numSteps }} steps</p>
+        <p class="text-xs text-muted-foreground">{{ getTtsModel(appSettingsStore.appSettings.tts.checkpoint).label }} · {{ appSettingsStore.appSettings.tts.numSteps }} {{ t("settingsTtsPanel.steps") }}</p>
         <button
           type="button"
           class="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-primary text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
@@ -880,7 +881,7 @@ onMounted(() => {
         >
           <LoaderCircle v-if="generatingVoiceTest" :size="15" class="animate-spin" />
           <FlaskConical v-else :size="15" />
-          {{ generatingVoiceTest ? "생성 중..." : "테스트 생성" }}
+          {{ generatingVoiceTest ? t("settingsTtsPanel.generating") : t("voiceSourceTestTab.generateTest") }}
         </button>
         <button
           type="button"
@@ -889,7 +890,7 @@ onMounted(() => {
           @click="openRegisterDialog"
         >
           <Plus :size="13" />
-          선택 묶음을 음성함에 등록
+          {{ t("voiceSourceTestTab.registerSelectionAsVoice") }}
         </button>
       </div>
     </section>
@@ -897,20 +898,19 @@ onMounted(() => {
     <!-- ── Column 2: Generated Results ── -->
     <section class="flex min-h-0 flex-col overflow-hidden rounded-lg border border-border/70 bg-card/80">
       <div class="flex shrink-0 items-center gap-3 border-b border-border/70 px-4 py-3">
-        <h3 class="text-base font-bold text-foreground">테스트 결과</h3>
+        <h3 class="text-base font-bold text-foreground">{{ t("voiceSourceTestTab.testResults") }}</h3>
         <span v-if="voiceTestRun" class="text-sm text-muted-foreground">
-          레퍼런스 {{ voiceTestRun.selected_clips.length }}개 · 실사용 {{ formatDuration(voiceTestRun.effective_reference_seconds) }}
-          · 결과 {{ voiceTestRun.texts.length }}개
+          {{ t("voiceSourceTestTab.resultSummary", voiceTestRun.selected_clips.length, formatDuration(voiceTestRun.effective_reference_seconds), voiceTestRun.texts.length) }}
         </span>
         <button
           v-if="voiceTestRun"
           type="button"
           class="ml-auto inline-flex h-8 items-center gap-1.5 rounded-md border border-border/70 bg-card px-3 text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
-          title="테스트 결과 비우기"
+          :title="t('voiceSourceTestTab.clearTestResults')"
           @click="clearVoiceTestRun"
         >
           <Trash2 :size="14" />
-          비우기
+          {{ t("voiceSourceTestTab.clear") }}
         </button>
       </div>
 
@@ -922,8 +922,8 @@ onMounted(() => {
         >
           <div>
             <FlaskConical :size="36" class="mx-auto mb-3 text-muted-foreground/30" />
-            <p class="text-base font-semibold text-muted-foreground">테스트 결과 없음</p>
-            <p class="mt-1 text-sm text-muted-foreground/70">선택한 레퍼런스 음원을 하나로 묶어<br>문구별 음성을 생성합니다.</p>
+            <p class="text-base font-semibold text-muted-foreground">{{ t("voiceSourceTestTab.noTestResults") }}</p>
+            <p class="mt-1 text-sm text-muted-foreground/70">{{ t("voiceSourceTestTab.combineSelectedReferences") }}<br>{{ t("voiceSourceTestTab.andGenerateAudioPerPhrase") }}</p>
           </div>
         </div>
 
@@ -946,7 +946,7 @@ onMounted(() => {
                   ? 'border-primary bg-primary/8 text-primary'
                   : 'border-border/70 bg-card text-foreground hover:border-primary/40 hover:bg-muted'
               "
-              :title="`${group.textIndex + 1}번 테스트 음성 재생`"
+              :title="t('voiceSourceTestTab.playTestNumber', group.textIndex + 1)"
               @click="toggleResultAudio(group.result)"
             >
               <Pause
@@ -957,7 +957,7 @@ onMounted(() => {
               <span class="text-muted-foreground">{{ formatDuration(group.result.duration_sec) }}</span>
             </button>
             <span v-else class="inline-flex h-8 shrink-0 items-center rounded-md border border-border/70 px-2.5 text-xs text-muted-foreground">
-              결과 없음
+              {{ t("voiceSourceTestTab.noResults") }}
             </span>
             <p class="min-w-0 flex-1 text-sm leading-6 text-foreground/80">{{ group.text }}</p>
             <span v-if="group.note" class="shrink-0 rounded-full border border-primary/20 bg-primary/8 px-2.5 py-1 text-xs font-semibold text-primary">{{ group.note }}</span>
@@ -976,8 +976,8 @@ onMounted(() => {
         <div class="flex max-h-[80vh] w-full max-w-3xl flex-col overflow-hidden rounded-lg border border-border/70 bg-card shadow-xl">
           <div class="flex shrink-0 items-center justify-between gap-3 border-b border-border/70 px-5 py-4">
             <div class="flex items-center gap-2">
-              <h3 class="text-base font-bold text-foreground">대표 문구 관리</h3>
-              <span v-if="savingPhrases" class="inline-flex items-center gap-1 text-xs text-muted-foreground"><LoaderCircle :size="12" class="animate-spin" /> Git 설정 저장 중</span>
+              <h3 class="text-base font-bold text-foreground">{{ t("voiceSourceTestTab.manageSamplePhrases") }}</h3>
+              <span v-if="savingPhrases" class="inline-flex items-center gap-1 text-xs text-muted-foreground"><LoaderCircle :size="12" class="animate-spin" /> {{ t("voiceSourceTestTab.savingGitSettings") }}</span>
             </div>
             <div class="flex items-center gap-1.5">
               <button
@@ -985,14 +985,14 @@ onMounted(() => {
                 class="h-7 min-w-14 whitespace-nowrap rounded-md border border-border/70 bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted"
                 @click="selectAllPhrases"
               >
-                전체
+                {{ t("tocSidebar.all") }}
               </button>
               <button
                 type="button"
                 class="h-7 min-w-14 whitespace-nowrap rounded-md border border-border/70 bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted"
                 @click="deselectAllPhrases"
               >
-                해제
+                {{ t("voiceSourceTestTab.remove") }}
               </button>
               <button
                 type="button"
@@ -1009,13 +1009,13 @@ onMounted(() => {
               v-if="loadingPhrases"
               class="flex items-center justify-center gap-2 p-6 text-sm text-muted-foreground"
             >
-              <LoaderCircle :size="15" class="animate-spin" /> 대표 문구 불러오는 중
+              <LoaderCircle :size="15" class="animate-spin" /> {{ t("voiceSourceTestTab.loadingPhrases") }}
             </div>
             <div
               v-else-if="phraseItems.length === 0"
               class="rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground"
             >
-              아래에서 문구를 추가하세요.
+              {{ t("voiceSourceTestTab.addAPhraseBelow") }}
             </div>
             <div v-else class="space-y-1.5">
               <div
@@ -1040,7 +1040,7 @@ onMounted(() => {
                   type="text"
                   class="h-7 w-40 shrink-0 rounded-md border border-border/70 bg-card px-2 text-xs text-foreground placeholder:text-muted-foreground"
                   :value="phrase.note"
-                  placeholder="간단한 메모"
+                  :placeholder="t('voiceSourceTestTab.shortMemo')"
                   @change="setPhraseNote(phrase.id, ($event.target as HTMLInputElement).value)"
                 >
                 <button
@@ -1061,14 +1061,14 @@ onMounted(() => {
                 v-model="newPhraseText"
                 type="text"
                 class="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-xs placeholder:text-muted-foreground"
-                placeholder="새 문구 입력 (Enter)"
+                :placeholder="t('voiceSourceTestTab.newPhraseEnter')"
                 @keyup.enter="addPhrase"
               >
               <input
                 v-model="newPhraseNote"
                 type="text"
                 class="h-9 min-w-0 rounded-md border border-input bg-background px-3 text-xs placeholder:text-muted-foreground"
-                placeholder="간단한 메모"
+                :placeholder="t('voiceSourceTestTab.shortMemo')"
                 @keyup.enter="addPhrase"
               >
               <button
@@ -1078,7 +1078,7 @@ onMounted(() => {
                 @click="addPhrase"
               >
                 <Plus :size="13" />
-                추가
+                {{ t("voiceSourceTestTab.add") }}
               </button>
             </div>
           </div>
@@ -1096,9 +1096,9 @@ onMounted(() => {
         <div class="w-full max-w-md rounded-lg border border-border/70 bg-card p-5 shadow-xl">
           <div class="flex items-start justify-between gap-3">
             <div>
-              <h3 class="text-base font-bold text-foreground">음성함에 등록</h3>
+              <h3 class="text-base font-bold text-foreground">{{ t("voiceSourceTestTab.registerVoice") }}</h3>
               <p class="mt-1 text-xs text-muted-foreground">
-                선택한 {{ selectedSourceClips.length }}개 클립을 하나의 캐릭터 음성으로 등록합니다.
+                {{ t("voiceSourceTestTab.registerSelectedClipsAsOne", selectedSourceClips.length) }}
               </p>
             </div>
             <button
@@ -1118,7 +1118,7 @@ onMounted(() => {
               :disabled="registerLibraryLoading || registerLibraryVoices.length === 0"
               @click="registerTargetMode = 'existing'"
             >
-              기존 음성에 반영
+              {{ t("voiceSourceTestTab.updateExistingVoice") }}
             </button>
             <button
               type="button"
@@ -1126,24 +1126,24 @@ onMounted(() => {
               :class="registerTargetMode === 'new' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground'"
               @click="selectNewRegisterMode"
             >
-              새 음성 만들기
+              {{ t("voiceSourceTestTab.createNewVoice") }}
             </button>
           </div>
 
           <div v-if="registerLibraryLoading" class="mt-4 flex items-center justify-center gap-2 py-6 text-sm text-muted-foreground">
-            <LoaderCircle :size="15" class="animate-spin" /> 음성함 불러오는 중…
+            <LoaderCircle :size="15" class="animate-spin" /> {{ t("voiceSourceTestTab.loadingVoices") }}
           </div>
 
           <div v-else-if="registerTargetMode === 'existing'" class="mt-4 space-y-3">
             <label class="block space-y-1.5">
-              <span class="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">기존 음성</span>
+              <span class="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{{ t("voiceSourceTestTab.existingVoice") }}</span>
               <select
                 v-model="registerExistingVoiceId"
                 class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:border-primary"
               >
-                <option value="" disabled>반영할 음성을 선택하세요</option>
+                <option value="" disabled>{{ t("voiceSourceTestTab.selectAVoiceToUpdate") }}</option>
                 <option v-for="voice in registerLibraryVoices" :key="voice.id" :value="voice.id">
-                  {{ voice.display_name }} · {{ voice.id }} ({{ voice.clip_count }}개)
+                  {{ t("voiceSourceTestTab.clipsSummary", voice.display_name, voice.id, voice.clip_count) }}
                 </option>
               </select>
             </label>
@@ -1152,8 +1152,8 @@ onMounted(() => {
               <p class="text-xs font-semibold text-foreground">{{ selectedRegisterVoice.display_name }}</p>
               <p class="mt-0.5 font-mono text-[11px] text-muted-foreground">{{ selectedRegisterVoice.id }}</p>
               <div class="mt-2 flex flex-wrap gap-1">
-                <span v-if="selectedRegisterVoice.work" class="rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary">작품 · {{ selectedRegisterVoice.work }}</span>
-                <span class="rounded bg-info-soft px-1.5 py-0.5 text-[11px] font-medium text-info">성별 · {{ genderLabel(selectedRegisterVoice.gender) }}</span>
+                <span v-if="selectedRegisterVoice.work" class="rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary">{{ t("voiceSourceTestTab.work", selectedRegisterVoice.work) }}</span>
+                <span class="rounded bg-info-soft px-1.5 py-0.5 text-[11px] font-medium text-info">{{ t("voiceSourceTestTab.gender", genderLabel(selectedRegisterVoice.gender)) }}</span>
                 <span
                   v-for="tag in selectedRegisterVoice.tags"
                   :key="tag"
@@ -1170,23 +1170,23 @@ onMounted(() => {
                 :class="registerWriteMode === 'append' ? 'border-primary/40 bg-primary/5' : 'border-border/70'"
               >
                 <input v-model="registerWriteMode" type="radio" value="append" class="mr-1.5 align-middle">
-                <span class="text-xs font-semibold text-foreground">기존 클립에 추가</span>
-                <p class="mt-1 text-[11px] text-muted-foreground">중복 음원은 자동으로 제외합니다.</p>
+                <span class="text-xs font-semibold text-foreground">{{ t("voiceSourceTestTab.appendToClips") }}</span>
+                <p class="mt-1 text-[11px] text-muted-foreground">{{ t("voiceSourceTestTab.duplicatesAreSkippedAutomatically") }}</p>
               </label>
               <label
                 class="cursor-pointer rounded-lg border p-3 transition-colors"
                 :class="registerWriteMode === 'replace' ? 'border-warning bg-warning-soft' : 'border-border/70'"
               >
                 <input v-model="registerWriteMode" type="radio" value="replace" class="mr-1.5 align-middle">
-                <span class="text-xs font-semibold text-foreground">클립 전체 교체</span>
-                <p class="mt-1 text-[11px] text-muted-foreground">key·이름·태그·메모는 유지합니다.</p>
+                <span class="text-xs font-semibold text-foreground">{{ t("voiceSourceTestTab.replaceAllClips") }}</span>
+                <p class="mt-1 text-[11px] text-muted-foreground">{{ t("voiceSourceTestTab.keepKeyNameTagsAndMemo") }}</p>
               </label>
             </div>
           </div>
 
           <div v-else class="mt-4 space-y-3">
             <label class="block space-y-1.5">
-              <span class="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">voice key</span>
+              <span class="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{{ t("app.voiceKey") }}</span>
               <input
                 ref="registerKeyInputEl"
                 v-model="registerKey"
@@ -1196,19 +1196,19 @@ onMounted(() => {
                 placeholder="ba_asuna"
                 @keyup.enter="confirmRegister"
               >
-              <span class="text-[11px] text-muted-foreground">캐릭터에 배정되는 영구 식별자. 영문·숫자·밑줄 권장.</span>
+              <span class="text-[11px] text-muted-foreground">{{ t("voiceSourceTestTab.permanentCharacterVoiceIDUseLetters") }}</span>
               <span v-if="registerKeyConflict" class="block text-[11px] font-semibold text-warning">
-                이미 존재하는 key입니다. “기존 음성에 반영”에서 {{ registerKeyConflict.display_name }}을 선택하세요.
+                {{ t("voiceSourceTestTab.keyExistsSelectUnderUpdate", registerKeyConflict.display_name) }}
               </span>
             </label>
 
             <label class="block space-y-1.5">
-              <span class="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">표시 이름</span>
+              <span class="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{{ t("voiceSourceTestTab.displayName") }}</span>
               <input
                 v-model="registerName"
                 type="text"
                 class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:border-primary"
-                placeholder="아스나"
+                :placeholder="t('voiceSourceTestTab.asuna')"
                 @keyup.enter="confirmRegister"
               >
             </label>
@@ -1220,7 +1220,7 @@ onMounted(() => {
               class="inline-flex h-10 items-center justify-center rounded-md border border-border/70 bg-card px-4 text-sm font-semibold hover:bg-muted"
               @click="registerOpen = false"
             >
-              취소
+              {{ t("libraryBookNotes.cancel") }}
             </button>
             <button
               type="button"
@@ -1230,7 +1230,7 @@ onMounted(() => {
             >
               <LoaderCircle v-if="importingVoice" :size="15" class="animate-spin" />
               <Plus v-else :size="15" />
-              {{ registerTargetMode === "existing" ? (registerWriteMode === "replace" ? "클립 전체 교체" : "기존 음성에 추가") : "새 음성 등록" }}
+              {{ registerTargetMode === "existing" ? (registerWriteMode === "replace" ? t("voiceSourceTestTab.replaceAllClips") : t("voiceSourceTestTab.addToExistingVoice")) : t("voiceSourceTestTab.registerNewVoice") }}
             </button>
           </div>
         </div>
@@ -1247,8 +1247,8 @@ onMounted(() => {
         <div class="flex max-h-[80vh] w-full max-w-lg flex-col overflow-hidden rounded-lg border border-border/70 bg-card shadow-xl">
           <div class="flex shrink-0 items-center justify-between gap-3 border-b border-border/70 px-5 py-4">
             <div>
-              <h3 class="text-base font-bold text-foreground">라이브러리에서 추가</h3>
-              <p class="mt-1 text-xs text-muted-foreground">음성을 골라 레퍼런스 묶음에 추가합니다.</p>
+              <h3 class="text-base font-bold text-foreground">{{ t("voiceSourceTestTab.addFromVoices") }}</h3>
+              <p class="mt-1 text-xs text-muted-foreground">{{ t("voiceSourceTestTab.chooseVoicesToAddToThe") }}</p>
             </div>
             <button
               type="button"
@@ -1266,7 +1266,7 @@ onMounted(() => {
                 v-model="librarySearch"
                 type="search"
                 class="h-9 w-full rounded-md border border-input bg-background pl-9 pr-3 text-sm outline-none focus:border-primary"
-                placeholder="이름 · voice key · 태그 검색"
+                :placeholder="t('voiceSourceTestTab.searchNameKeyOrTags')"
               >
             </label>
           </div>
@@ -1276,13 +1276,13 @@ onMounted(() => {
               v-if="libraryLoading"
               class="flex items-center justify-center gap-2 p-6 text-sm text-muted-foreground"
             >
-              <LoaderCircle :size="15" class="animate-spin" /> 불러오는 중…
+              <LoaderCircle :size="15" class="animate-spin" /> {{ t("libraryBookNotes.loading") }}
             </div>
             <div
               v-else-if="filteredLibraryVoices.length === 0"
               class="rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground"
             >
-              표시할 음성이 없습니다.
+              {{ t("voiceSourceTestTab.noVoicesToDisplay") }}
             </div>
             <div v-else class="space-y-1.5">
               <div
@@ -1301,7 +1301,7 @@ onMounted(() => {
                   type="button"
                   class="grid size-8 shrink-0 place-items-center rounded-md transition-colors"
                   :class="playingAudioKey === `lib:${voice.id}` ? 'bg-primary text-primary-foreground' : 'bg-primary/10 text-primary hover:bg-primary/20'"
-                  title="미리 듣기"
+                  :title="t('voiceSourceTestTab.preview')"
                   @click="toggleLibraryPreview(voice.id)"
                 >
                   <Pause v-if="playingAudioKey === `lib:${voice.id}`" :size="13" />
@@ -1310,8 +1310,8 @@ onMounted(() => {
                 <label class="min-w-0 flex-1 cursor-pointer" @click="setLibrarySelected(voice.id, !isLibrarySelected(voice.id))">
                   <p class="truncate text-sm font-semibold text-foreground">{{ voice.display_name }}</p>
                   <div class="mt-0.5 flex flex-wrap gap-1">
-                    <span v-if="voice.work" class="rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary">작품 · {{ voice.work }}</span>
-                    <span class="rounded bg-info-soft px-1.5 py-0.5 text-[11px] font-medium text-info">성별 · {{ genderLabel(voice.gender) }}</span>
+                    <span v-if="voice.work" class="rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary">{{ t("voiceSourceTestTab.work", voice.work) }}</span>
+                    <span class="rounded bg-info-soft px-1.5 py-0.5 text-[11px] font-medium text-info">{{ t("voiceSourceTestTab.gender", genderLabel(voice.gender)) }}</span>
                     <span
                       v-for="tag in voice.tags"
                       :key="tag"
@@ -1326,14 +1326,14 @@ onMounted(() => {
           </div>
 
           <div class="flex shrink-0 items-center justify-between gap-3 border-t border-border/70 p-3">
-            <span class="text-xs text-muted-foreground">{{ librarySelectedIds.size }}개 선택</span>
+            <span class="text-xs text-muted-foreground">{{ t("voiceSourceTestTab.selectedCount", librarySelectedIds.size) }}</span>
             <div class="flex gap-2">
               <button
                 type="button"
                 class="inline-flex h-10 items-center justify-center rounded-md border border-border/70 bg-card px-4 text-sm font-semibold hover:bg-muted"
                 @click="libraryOpen = false"
               >
-                취소
+                {{ t("libraryBookNotes.cancel") }}
               </button>
               <button
                 type="button"
@@ -1343,7 +1343,7 @@ onMounted(() => {
               >
                 <LoaderCircle v-if="addingLibrary" :size="15" class="animate-spin" />
                 <Plus v-else :size="15" />
-                추가
+                {{ t("voiceSourceTestTab.add") }}
               </button>
             </div>
           </div>

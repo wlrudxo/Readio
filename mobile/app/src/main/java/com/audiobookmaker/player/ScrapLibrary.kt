@@ -1,5 +1,6 @@
 package com.audiobookmaker.player
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -29,21 +30,21 @@ internal fun ScrapEditorSheet(text: String, initialCategory: ScrapCategory, init
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 20.dp).imePadding()
             .verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("스크랩", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                IconButton(onClick = dismiss) { Icon(Icons.Rounded.Close, "스크랩 편집 닫기") }
+                Text(stringResource(R.string.clips), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                IconButton(onClick = dismiss) { Icon(Icons.Rounded.Close, stringResource(R.string.clip_edit_close)) }
             }
             Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium) {
                 Text(text, Modifier.fillMaxWidth().padding(16.dp).testTag("sentence-preview"))
             }
-            Text("분류", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.clip_category), style = MaterialTheme.typography.labelLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ScrapCategory.entries.forEach { value ->
-                    FilterChip(selected = category == value, onClick = { category = value }, label = { Text(value.label) })
+                    FilterChip(selected = category == value, onClick = { category = value }, label = { Text(stringResource(value.label)) })
                 }
             }
-            OutlinedTextField(note, { note = it }, label = { Text("메모 (선택)") }, minLines = 2, maxLines = 5,
+            OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.clip_note)) }, minLines = 2, maxLines = 5,
                 modifier = Modifier.fillMaxWidth().testTag("sentence-note"))
-            Button(onClick = { save(category, note) }, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("저장") }
+            Button(onClick = { save(category, note) }, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text(stringResource(R.string.save)) }
         }
     }
 }
@@ -57,36 +58,36 @@ internal fun ScrapSheet(book: Book, vm: BooksViewModel, dismiss: () -> Unit, rea
     ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("스크랩 · ${book.scraps.size}", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                IconButton(onClick = dismiss) { Icon(Icons.Rounded.Close, "스크랩 닫기") }
+                Text(stringResource(R.string.clip_count, book.scraps.size), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                IconButton(onClick = dismiss) { Icon(Icons.Rounded.Close, stringResource(R.string.clip_close)) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = filter == null, onClick = { filter = null }, label = { Text("전체") })
+                FilterChip(selected = filter == null, onClick = { filter = null }, label = { Text(stringResource(R.string.all)) })
                 ScrapCategory.entries.forEach { category ->
-                    FilterChip(selected = filter == category, onClick = { filter = category }, label = { Text(category.label) })
+                    FilterChip(selected = filter == category, onClick = { filter = category }, label = { Text(stringResource(category.label)) })
                 }
             }
-            if (visible.isEmpty()) Text("스크랩이 없습니다", Modifier.padding(vertical = 32.dp))
+            if (visible.isEmpty()) Text(stringResource(R.string.clip_empty), Modifier.padding(vertical = 32.dp))
             LazyColumn(Modifier.weight(1f, fill = false).testTag("saved-sentences"), contentPadding = PaddingValues(bottom = 24.dp)) {
                 items(visible, key = { it.id }) { sentence ->
                     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp).testTag("saved-sentence-${sentence.id}"),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(sentence.category.label, Modifier.weight(1f), fontWeight = FontWeight.SemiBold,
+                            Text(stringResource(sentence.category.label), Modifier.weight(1f), fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.primary)
-                            IconButton(onClick = { vm.removeScrap(book, sentence) }) { Icon(Icons.Rounded.DeleteOutline, "스크랩 삭제") }
+                            IconButton(onClick = { vm.removeScrap(book, sentence) }) { Icon(Icons.Rounded.DeleteOutline, stringResource(R.string.clip_delete)) }
                         }
                         Text(sentence.text)
                         Text(sentence.chapterTitle, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (sentence.note.isNotEmpty()) Text(sentence.note, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(bookmarkTimestamp(sentence.createdAt), style = MaterialTheme.typography.labelSmall)
-                        if (sentence.position == null) Text("이 버전에 없는 문장입니다. 스크랩한 원문과 메모는 남아 있습니다.", color = MaterialTheme.colorScheme.error)
+                        if (sentence.position == null) Text(stringResource(R.string.clip_missing), color = MaterialTheme.colorScheme.error)
                         Row {
-                            TextButton(onClick = { editing = sentence }) { Text("편집") }
-                            TextButton(onClick = { read(sentence) }, enabled = sentence.position != null) { Text("본문에서 보기") }
+                            TextButton(onClick = { editing = sentence }) { Text(stringResource(R.string.edit)) }
+                            TextButton(onClick = { read(sentence) }, enabled = sentence.position != null) { Text(stringResource(R.string.view_text)) }
                             TextButton(onClick = { play(sentence) }, enabled = sentence.position?.let { position ->
                                 book.chapters.single { it.id == position.chapterId }.audio != null
-                            } == true) { Text("이 문장 듣기") }
+                            } == true) { Text(stringResource(R.string.listen_sentence)) }
                         }
                     }
                     HorizontalDivider()

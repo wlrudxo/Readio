@@ -3,8 +3,8 @@ package com.audiobookmaker.player
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.res.Resources
 import android.content.SharedPreferences
-import com.google.android.gms.auth.api.identity.AuthorizationClient
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.Scope
@@ -58,9 +58,10 @@ private fun query(q: String) = URLEncoder.encode(q, "UTF-8")
 private fun md5(text: String) = MessageDigest.getInstance("MD5").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
 
 /** Google Play services keeps the grant and refreshes the access token; the flag only records that sync is on. */
-class GoogleDriveAccount(private val preferences: SharedPreferences, private val client: AuthorizationClient) {
-    constructor(context: Context) : this(context.getSharedPreferences("google_drive", Context.MODE_PRIVATE),
-        Identity.getAuthorizationClient(context))
+class GoogleDriveAccount(context: Context) {
+    internal val resources = context.resources
+    private val preferences = context.getSharedPreferences("google_drive", Context.MODE_PRIVATE)
+    private val client = Identity.getAuthorizationClient(context)
 
     private val driveRequest = AuthorizationRequest.builder().setRequestedScopes(listOf(Scope(DRIVE_SCOPE))).build()
 
@@ -69,7 +70,7 @@ class GoogleDriveAccount(private val preferences: SharedPreferences, private val
     fun signedIn() = !authorizationRequired && preferences.getBoolean("signed_in", false)
 
     fun signOut() {
-        check(preferences.edit().clear().commit()) { "Google Drive 연결 정보를 지우지 못했습니다." }
+        check(preferences.edit().clear().commit()) { resources.getString(R.string.drive_clear) }
     }
 
     /** Returns the account choice and consent screen to show, or null when access is already granted. */
@@ -86,7 +87,7 @@ class GoogleDriveAccount(private val preferences: SharedPreferences, private val
 
     private fun markSignedIn() {
         authorizationRequired = false
-        check(preferences.edit().putBoolean("signed_in", true).commit()) { "Google Drive 연결 정보를 저장하지 못했습니다." }
+        check(preferences.edit().putBoolean("signed_in", true).commit()) { resources.getString(R.string.drive_save) }
     }
 
     /** Blocking; call off the main thread. */
@@ -94,7 +95,7 @@ class GoogleDriveAccount(private val preferences: SharedPreferences, private val
         val result = Tasks.await(client.authorize(driveRequest))
         if (result.hasResolution()) {
             authorizationRequired = true
-            throw DriveDisconnectedException()
+            throw DriveDisconnectedException(resources.getString(R.string.drive_permission))
         }
         return result.accessToken!!
     }
@@ -104,6 +105,7 @@ class GoogleDriveAccount(private val preferences: SharedPreferences, private val
  *  One folder listing per sync: files whose checksum was already merged are not downloaded again, and an
  *  unchanged snapshot is not uploaded while the remote copy already has the same content. */
 class GoogleDriveSyncFiles internal constructor(
+    private val resources: Resources,
     private val signedIn: () -> Boolean,
     private val accessToken: () -> String,
     private val preferences: SharedPreferences,
@@ -112,9 +114,9 @@ class GoogleDriveSyncFiles internal constructor(
     private val pause: (Long) -> Unit = Thread::sleep,
 ) : SyncFiles {
     constructor(account: GoogleDriveAccount, preferences: SharedPreferences, ownName: () -> String) :
-        this(account::signedIn, account::token, preferences, ownName)
+        this(account.resources, account::signedIn, account::token, preferences, ownName)
 
-    private val api = DriveFiles(send, pause)
+    private val api = DriveFiles(resources, send, pause)
     private fun call(url: String, token: String, method: String = "GET", body: String? = null,
         contentType: String = "application/json; charset=UTF-8") = api.call(url, token, method, body, contentType)
 
@@ -130,13 +132,13 @@ class GoogleDriveSyncFiles internal constructor(
             .filter { it.getString("name").endsWith(".json") }
         // Drive allows duplicate names; a snapshot must be one file per device.
         items.groupBy { it.getString("name") }.filterValues { it.size > 1 }.keys.firstOrNull()?.let { name ->
-            error("Google Drive 동기화 폴더에 같은 이름의 파일이 여러 개 있습니다: $name")
+            error(resources.getString(R.string.drive_duplicate, name))
         }
         listed = items.associateBy { it.getString("name") }
         return items.filter { it.getString("name") != ownName() && preferences.getString("seen:${it.getString("name")}", null) != it.getString("md5Checksum") }
             .map { item ->
                 val file = call("$FILES/${item.getString("id")}?alt=media", token)
-                check(file.code == 200) { "Google Drive 파일을 받지 못했습니다: ${item.getString("name")} (${file.code})" }
+                check(file.code == 200) { resources.getString(R.string.drive_read, item.getString("name"), file.code) }
                 file.body
             }
     }
@@ -144,7 +146,7 @@ class GoogleDriveSyncFiles internal constructor(
     override fun peersMerged() {
         val editor = preferences.edit()
         listed.filterKeys { it != ownName() }.forEach { (name, item) -> editor.putString("seen:$name", item.getString("md5Checksum")) }
-        check(editor.commit()) { "동기화 상태를 저장하지 못했습니다." }
+        check(editor.commit()) { resources.getString(R.string.sync_save) }
     }
 
     override fun writeOwn(text: String) {
@@ -154,12 +156,12 @@ class GoogleDriveSyncFiles internal constructor(
         val token = accessToken()
         if (existing != null) {
             val response = call("$UPLOAD/${existing.getString("id")}?uploadType=media", token, "PATCH", text)
-            check(response.code == 200) { "Google Drive에 이 폰 기록을 올리지 못했습니다 (${response.code})." }
+            check(response.code == 200) { resources.getString(R.string.drive_upload, response.code) }
             listed = listed + (name to JSONObject(existing.toString()).put("md5Checksum", md5(text)))
             return
         }
         val generated = call("$FILES/generateIds?count=1&space=drive&type=files", token)
-        check(generated.code == 200) { "Google Drive 파일 ID를 받지 못했습니다 (${generated.code})." }
+        check(generated.code == 200) { resources.getString(R.string.drive_file_id, generated.code) }
         val id = generated.json().getJSONArray("ids").getString(0)
         val metadata = JSONObject().put("id", id).put("name", name).put("parents", JSONArray().put(folderId))
             .put("mimeType", "application/json")
@@ -171,16 +173,17 @@ class GoogleDriveSyncFiles internal constructor(
             // A lost success response followed by a replay of the same generated ID.
             val created = call("$FILES/$id?fields=id,md5Checksum", token)
             check(created.code == 200 && created.json().getString("md5Checksum") == md5(text)) {
-                "Google Drive 생성 재시도 결과를 확인하지 못했습니다 ($id)."
+                resources.getString(R.string.drive_retry, id)
             }
         } else {
-            check(response.code == 200) { "Google Drive에 이 폰 기록 파일을 만들지 못했습니다 (${response.code})." }
+            check(response.code == 200) { resources.getString(R.string.drive_create, response.code) }
         }
         listed = listed + (name to JSONObject().put("id", id).put("name", name).put("md5Checksum", md5(text)))
     }
 }
 
 internal class DriveFiles(
+    private val resources: Resources,
     private val send: (String, String, String, String?, String) -> HttpResult = ::request,
     private val pause: (Long) -> Unit = Thread::sleep,
 ) {
@@ -205,7 +208,7 @@ internal class DriveFiles(
         do {
             val response = call("$FILES?pageSize=1000&fields=" + query("nextPageToken,files($fields)") +
                 "&q=" + query(filter) + if (pageToken.isEmpty()) "" else "&pageToken=" + query(pageToken), token)
-            check(response.code == 200) { "Google Drive 목록을 읽지 못했습니다 (${response.code})." }
+            check(response.code == 200) { resources.getString(R.string.drive_list, response.code) }
             val page = response.json()
             val rows = page.getJSONArray("files")
             for (index in 0 until rows.length()) items += rows.getJSONObject(index)
@@ -217,7 +220,7 @@ internal class DriveFiles(
     fun resolveFolder(token: String, path: List<String>): String = path.fold("root") { parent, name ->
         val folders = listFiles(token,
             "name='$name' and '$parent' in parents and mimeType='$FOLDER_TYPE' and trashed=false", "id")
-        check(folders.size == 1) { "Google Drive의 ${path.joinToString("/")} 경로에서 '$name' 폴더가 ${folders.size}개입니다." }
+        check(folders.size == 1) { resources.getString(R.string.drive_folders, path.joinToString("/"), name, folders.size) }
         folders.single().getString("id")
     }
 
@@ -225,7 +228,7 @@ internal class DriveFiles(
 
 /** Uses the same Drive v3 path resolver as listening sync; packages are streamed, never loaded into memory. */
 class GoogleDriveLibrarySource(private val account: GoogleDriveAccount) : CloudLibrarySource {
-    private val api = DriveFiles()
+    private val api = DriveFiles(account.resources)
     private val path = listOf("AI_AudioBookMaker_Data", "readio_library")
     private var files = emptyMap<String, JSONObject>()
     private var covers: Map<String, JSONObject>? = null
@@ -236,7 +239,7 @@ class GoogleDriveLibrarySource(private val account: GoogleDriveAccount) : CloudL
         covers = null
     }
     private fun named(rows: List<JSONObject>): Map<String, JSONObject> {
-        require(rows.map { it.getString("name") }.distinct().size == rows.size) { "클라우드 서재에 같은 이름의 파일이 여러 개 있습니다." }
+        require(rows.map { it.getString("name") }.distinct().size == rows.size) { account.resources.getString(R.string.cloud_duplicate) }
         return rows.associateBy { it.getString("name") }
     }
     @Synchronized
@@ -246,7 +249,7 @@ class GoogleDriveLibrarySource(private val account: GoogleDriveAccount) : CloudL
         val item = files["catalog.json"] ?: return null
         val result = api.call("$FILES/${item.getString("id")}?alt=media", token)
         if (result.code == 404) return null
-        check(result.code == 200) { "클라우드 카탈로그 읽기 실패 (${result.code})" }
+        check(result.code == 200) { account.resources.getString(R.string.cloud_read, result.code) }
         return result.body
     }
     @Synchronized
@@ -267,7 +270,7 @@ class GoogleDriveLibrarySource(private val account: GoogleDriveAccount) : CloudL
             connection.readTimeout = 30_000
             connection.setRequestProperty("Authorization", "Bearer $token")
             if (connection.responseCode == 404) return false
-            check(connection.responseCode == 200) { "클라우드 파일 내려받기 실패 (${connection.responseCode})" }
+            check(connection.responseCode == 200) { account.resources.getString(R.string.cloud_download, connection.responseCode) }
             connection.inputStream.use { input -> destination.outputStream().use { output ->
                 val buffer = ByteArray(64 * 1024)
                 var bytes = 0L
@@ -286,7 +289,7 @@ class GoogleDriveLibrarySource(private val account: GoogleDriveAccount) : CloudL
     }
 }
 
-internal class DriveDisconnectedException : IllegalStateException("Google Drive 권한이 없습니다. 설정에서 다시 로그인하세요.")
+internal class DriveDisconnectedException(message: String) : IllegalStateException(message)
 
 internal class OncePerProcessNotice {
     private val shown = java.util.concurrent.atomic.AtomicBoolean(false)

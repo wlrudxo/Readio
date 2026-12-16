@@ -18,6 +18,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    sourceSets.getByName("main").res.srcDir("../app/src/main/res")
     sourceSets.getByName("androidTest").assets.srcDir("../app/src/androidTest/assets")
 }
 

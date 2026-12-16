@@ -147,21 +147,21 @@ class SentenceActionsFlowTest {
             compose.waitUntil(15_000) { library.books.value.any { it.id == id } && vm.busy.value == null }
             compose.onNodeWithTag("book-search").performTextInput(title)
             compose.onNode(hasText(title) and hasAnyAncestor(hasTestTag("shelf"))).performClick()
-            compose.onNodeWithText("본문 읽기").performClick()
+            compose.onNodeWithText(context.getString(R.string.read_text)).performClick()
             val original = book()
             menu("action-0")
             capture("readio-sentence-menu.png")
-            compose.onNodeWithText("복사").performClick()
+            compose.onNodeWithText(context.getString(R.string.copy)).performClick()
             compose.runOnIdle {
                 assertEquals("本を読む。", context.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString())
             }
             assertNull(PlaybackState.snapshot.value.bookId)
             assertEquals(original.anchor, book().anchor)
             menu("action-0")
-            compose.onNodeWithText("스크랩").performClick()
-            compose.onNodeWithText("음성 오류").performClick()
+            compose.onNodeWithText(context.getString(R.string.clips)).performClick()
+            compose.onNodeWithText(context.getString(R.string.clip_audio)).performClick()
             compose.onNodeWithTag("sentence-note").performTextInput("발음 확인")
-            compose.onNodeWithText("저장", substring = false).performClick()
+            compose.onNodeWithText(context.getString(R.string.save), substring = false).performClick()
             compose.waitUntil(5_000) { book().scraps.size == 1 }
             assertTrue(book().bookmarks.isEmpty())
             assertEquals(original.anchor, book().anchor)
@@ -181,7 +181,7 @@ class SentenceActionsFlowTest {
                 }
             }
             instrumentation.addMonitor(monitor)
-            try { compose.onNodeWithText("AnkiDroid로 보내기").performClick() }
+            try { compose.onNodeWithText(context.getString(R.string.send_anki)).performClick() }
             finally { instrumentation.removeMonitor(monitor) }
             assertEquals(Intent.ACTION_SEND, outgoing!!.action)
             assertEquals("text/plain", outgoing!!.type)
@@ -190,48 +190,48 @@ class SentenceActionsFlowTest {
             assertEquals(original.anchor, book().anchor)
             // This dedicated emulator intentionally has no AnkiDroid installed.
             menu("action-0")
-            compose.onNodeWithText("AnkiDroid로 보내기").performClick()
-            compose.onNodeWithText("AnkiDroid를 설치한 뒤 다시 시도해 주세요.").assertIsDisplayed()
+            compose.onNodeWithText(context.getString(R.string.send_anki)).performClick()
+            compose.onNodeWithText(context.getString(R.string.install_anki)).assertIsDisplayed()
             compose.runOnIdle { library.reportError(null) }
             menu("action-1")
-            compose.onNodeWithText("여기부터 재생").performClick()
+            compose.onNodeWithText(context.getString(R.string.play_here)).performClick()
             compose.waitUntil(10_000) { PlaybackState.snapshot.value.isPlaying }
             assertTrue(PlaybackState.snapshot.value.positionMs >= 2_000)
             assertNull(PlaybackState.snapshot.value.repeatingUid)
             compose.runOnIdle { vm.toggle() }
             compose.waitUntil(5_000) { !PlaybackState.snapshot.value.isPlaying }
-            compose.onNodeWithText("스크랩").assertDoesNotExist()
-            compose.onNodeWithText("목차").assertDoesNotExist()
-            compose.onNodeWithContentDescription("배속").performClick()
+            compose.onNodeWithText(context.getString(R.string.clips)).assertDoesNotExist()
+            compose.onNodeWithText(context.getString(R.string.contents)).assertDoesNotExist()
+            compose.onNodeWithContentDescription(context.getString(R.string.speed)).performClick()
             compose.onNodeWithText("1.2×").performClick()
             compose.waitUntil(5_000) { PlaybackState.snapshot.value.speed == 1.2f }
-            compose.onNodeWithContentDescription("배속").performClick()
+            compose.onNodeWithContentDescription(context.getString(R.string.speed)).performClick()
             compose.onNodeWithText("1.0×").performClick()
             compose.waitUntil(5_000) { PlaybackState.snapshot.value.speed == 1.0f }
-            compose.onNodeWithContentDescription("타이머").performClick()
-            compose.onNodeWithText("현재 챕터 끝").performClick()
+            compose.onNodeWithContentDescription(context.getString(R.string.timer)).performClick()
+            compose.onNodeWithText(context.getString(R.string.current_end)).performClick()
             compose.waitUntil(5_000) { PlaybackState.snapshot.value.sleepAtChapterEnd }
-            compose.onNodeWithContentDescription("타이머").performClick()
-            compose.onNodeWithText("타이머 끄기").performClick()
+            compose.onNodeWithContentDescription(context.getString(R.string.timer)).performClick()
+            compose.onNodeWithText(context.getString(R.string.sleep_off)).performClick()
             compose.waitUntil(5_000) { !PlaybackState.snapshot.value.sleepAtChapterEnd }
             // Sentence buttons jump between audible sentences; early in one, previous goes back a sentence.
-            compose.onNodeWithContentDescription("다음 문장").performClick()
+            compose.onNodeWithContentDescription(context.getString(R.string.sentence_next)).performClick()
             compose.waitUntil(5_000) { PlaybackState.snapshot.value.positionMs in 38_000..38_500 }
-            compose.onNodeWithContentDescription("이전 문장").performClick()
+            compose.onNodeWithContentDescription(context.getString(R.string.sentence_previous)).performClick()
             compose.waitUntil(5_000) { PlaybackState.snapshot.value.positionMs in 2_000..2_500 }
-            compose.onNodeWithContentDescription("북마크").assertIsDisplayed()
-            compose.onNodeWithContentDescription("북마크 기록").performClick()
-            compose.onNodeWithText("북마크 기록 · 0").assertIsDisplayed()
+            compose.onNodeWithContentDescription(context.getString(R.string.bookmark)).assertIsDisplayed()
+            compose.onNodeWithContentDescription(context.getString(R.string.bookmark_history)).performClick()
+            compose.onNodeWithText(context.getString(R.string.bookmark_history_count, 0)).assertIsDisplayed()
             device.pressBack()
             menu("action-1")
-            compose.onNodeWithText("문장 반복").performClick()
+            compose.onNodeWithText(context.getString(R.string.repeat_sentence)).performClick()
             compose.waitUntil(10_000) { PlaybackState.snapshot.value.repeatingUid == "action-1" && PlaybackState.snapshot.value.isPlaying }
             assertRepeats("action-1", 2_000, 4_000)
             compose.runOnIdle { vm.bookmark() }
             compose.waitUntil(5_000) { book().bookmarks.size == 1 }
             assertEquals("action-1", book().bookmarks.single().anchor.uid)
             capture("readio-repeat-toolbar.png")
-            compose.onNodeWithContentDescription("반복 해제하고 계속 재생").performClick()
+            compose.onNodeWithContentDescription(context.getString(R.string.resume_normal)).performClick()
             compose.waitUntil(5_000) { PlaybackState.snapshot.value.repeatingUid == null && PlaybackState.snapshot.value.positionMs > 4_000 }
             assertTrue(PlaybackState.snapshot.value.isPlaying)
             compose.runOnIdle { vm.toggle() }
@@ -244,15 +244,15 @@ class SentenceActionsFlowTest {
             compose.runOnIdle { library.reportError(null) }
             // Last-sentence clipping loops at EOF and seeking clears repetition.
             menu("action-2")
-            compose.onNodeWithText("문장 반복").performClick()
+            compose.onNodeWithText(context.getString(R.string.repeat_sentence)).performClick()
             compose.waitUntil(10_000) { PlaybackState.snapshot.value.repeatingUid == "action-2" && PlaybackState.snapshot.value.isPlaying }
             assertRepeats("action-2", 38_000, 40_000)
             compose.runOnIdle { vm.seek(10_000) }
             compose.waitUntil(5_000) { PlaybackState.snapshot.value.repeatingUid == null && PlaybackState.snapshot.value.positionMs in 10_000..12_000 }
             compose.runOnIdle { vm.toggle() }
-            compose.onNodeWithContentDescription("책 관리").performClick()
-            compose.onNodeWithText("책 정보").performClick()
-            compose.onNodeWithText("본문 읽기").assertIsDisplayed()
+            compose.onNodeWithContentDescription(context.getString(R.string.manage_book)).performClick()
+            compose.onNodeWithText(context.getString(R.string.book_info)).performClick()
+            compose.onNodeWithText(context.getString(R.string.read_text)).assertIsDisplayed()
         } finally {
             library.books.value.find { it.id == id }?.let {
                 compose.runOnIdle { vm.delete(it) }

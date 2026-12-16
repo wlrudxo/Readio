@@ -4,6 +4,7 @@ from typing import Any
 
 from fastapi import HTTPException
 
+from ..ui_error import UiError
 from .epub_chapter_service import build_block_chapter_lookup
 from .project_service import get_book_paths, load_book
 from .segmentation_ruleset_service import load_segmentation_settings, write_segment_manifest
@@ -104,10 +105,7 @@ def build_v2_segments(
             "source": missing["source"],
         })
     if not items:
-        raise HTTPException(
-            status_code=422,
-            detail="EPUB에 낭독할 본문 텍스트가 없습니다. 이미지로만 된 책(스캔본·고정 레이아웃)일 수 있습니다.",
-        )
+        raise UiError(422, "EPUB에 낭독할 본문 텍스트가 없습니다. 이미지로만 된 책(스캔본·고정 레이아웃)일 수 있습니다.", "library.emptyEpub")
 
     overrides_by_uid = {
         item["segment_uid"]: override

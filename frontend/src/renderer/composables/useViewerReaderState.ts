@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { computed, ref, shallowRef, watch, type ComputedRef, type Ref } from "vue";
 import { createViewerPositionLogger } from "../lib/viewerPositionDiagnostics";
 import {
@@ -50,7 +51,11 @@ export function useViewerReaderState(options: UseViewerReaderStateOptions) {
   }));
 
   const chapters = computed(() => viewer.value?.chapters ?? []);
-  const sidebarChapters = computed<ViewerChapter[]>(() => chapters.value);
+  const sidebarChapters = computed<ViewerChapter[]>(() => chapters.value.map(chapter =>
+    chapter.source === "unlisted_body"
+      ? { ...chapter, title: chapters.value.some(item => item.chapter_uid && item !== chapter) ? t("library.front") : t("packageExport.text") }
+      : chapter,
+  ));
 
   function isSegmentlessReaderPath(payload: ViewerPayload, path: string) {
     const normalizedPath = String(path || "").trim();
@@ -212,7 +217,7 @@ export function useViewerReaderState(options: UseViewerReaderStateOptions) {
       positionLog.warn("saved-progress-segment-uid-unresolved", {
         segmentUid: savedProgress.segmentUid,
       });
-      readingRestoreError.value = "저장된 읽기 문장이 이 버전에 없습니다. 기존 기록을 보존하고 있습니다.";
+      readingRestoreError.value = t("readerState.savedSentenceMissingInThisVersion");
     }
     if (
       savedSegmentLocationByUid === null &&

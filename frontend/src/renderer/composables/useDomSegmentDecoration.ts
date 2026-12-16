@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import type { Ref } from "vue";
 import type { TtsSegmentViewItem } from "../components/viewer/ViewerWorkspaceProduction.types";
 import {
@@ -544,7 +545,7 @@ export function useDomSegmentDecoration(options: UseDomSegmentDecorationOptions)
     hoveredSegmentNo = segmentNo;
     toggleFragmentClass(hoveredSegmentNo, SEGMENT_HOVERED_CLASS, true);
     tooltipStore.showTooltip({
-      text: `세그먼트 ${segmentNo}`,
+      text: t("tocSidebar.segmentNumber", segmentNo),
       x: event.clientX,
       y: event.clientY,
     });

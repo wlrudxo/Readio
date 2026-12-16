@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from "../../i18n";
 import { storeToRefs } from "pinia";
 import { onMounted, onUnmounted } from "vue";
 import { useConfirmStore } from "../../store/confirmStore";
@@ -35,7 +36,7 @@ onUnmounted(() => {
           'text-destructive': activeConfirm.tone === 'danger',
         }"
       >
-        {{ activeConfirm.tone === "danger" ? "Warning" : "Confirm" }}
+        {{ activeConfirm.tone === "danger" ? t("app.warning") : t("app.confirm") }}
       </p>
       <h3 class="mt-1 text-lg font-semibold text-foreground">
         {{ activeConfirm.title }}
@@ -67,7 +68,7 @@ onUnmounted(() => {
           class="rounded-md border border-border px-4 py-2 text-sm text-soft-foreground transition-colors hover:bg-muted/60"
           @click="confirmStore.cancel()"
         >
-          {{ activeConfirm.cancelText || "취소" }}
+          {{ activeConfirm.cancelText || t("libraryBookNotes.cancel") }}
         </button>
         <button
           type="button"
@@ -79,7 +80,7 @@ onUnmounted(() => {
           }"
           @click="confirmStore.confirm()"
         >
-          {{ activeConfirm.confirmText || "확인" }}
+          {{ activeConfirm.confirmText || t("confirmDialogHost.ok") }}
         </button>
       </div>
     </div>

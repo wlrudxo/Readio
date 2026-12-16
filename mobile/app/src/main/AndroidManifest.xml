@@ -6,7 +6,7 @@
     <!-- Google Drive shelf/sync and Wi-Fi update policy. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.INTERNET" />
-    <application android:name=".BooksApplication" android:label="Readio"
+    <application android:name=".BooksApplication" android:label="@string/app_name" android:localeConfig="@xml/locales_config"
         android:icon="@drawable/ic_book" android:theme="@style/Theme.Readio"
         android:allowBackup="false" android:supportsRtl="true">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t, locale } from "../../i18n";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import ViewerProductionBatchGenerateSection from "./ViewerProductionBatchGenerateSection.vue";
 import ViewerProductionCharacterCastSection from "./ViewerProductionCharacterCastSection.vue";
@@ -141,26 +142,26 @@ const productionSummary = computed(() => {
     chapterRanges.value.reduce((sum, chapter) => sum + (chapter[key] ?? 0), 0);
   const needsRegen = count("needs_regen_count");
   const settingsChanged = count("settings_changed_count");
-  return `${count("generated_audio_count").toLocaleString()} / ${count("audio_required_count").toLocaleString()}`
-    + (needsRegen ? ` · 재생성 ${needsRegen.toLocaleString()}` : "")
-    + (settingsChanged ? ` · 설정 다름 ${settingsChanged.toLocaleString()}` : "");
+  return `${count("generated_audio_count").toLocaleString(locale.value)} / ${count("audio_required_count").toLocaleString(locale.value)}`
+    + (needsRegen ? t("production.regenerate", needsRegen.toLocaleString(locale.value)) : "")
+    + (settingsChanged ? t("production.settingsDiffer", settingsChanged.toLocaleString(locale.value)) : "");
 });
 const batchGenerationError = computed(() => {
-  if (chapterRangesLoading.value) return "챕터 범위를 불러오는 중입니다.";
+  if (chapterRangesLoading.value) return t("production.loadingChapterRange");
   if (chapterRangesError.value) return chapterRangesError.value;
-  if (batchChapterUid.value && !selectedBatchChapter.value) return "선택한 챕터를 다시 확인하세요.";
+  if (batchChapterUid.value && !selectedBatchChapter.value) return t("production.checkSelectedChapters");
   if (!batchChapterUid.value) {
     const start = batchStartSegmentNo.value;
     const end = batchEndSegmentNo.value;
     if ([start, end].some((value) => value !== null && (!Number.isInteger(value) || value < 1))) {
-      return "문장 번호는 1 이상의 정수로 입력하세요.";
+      return t("production.enterAPositiveSentenceNumber");
     }
-    if (start !== null && end !== null && start > end) return "종료 번호는 시작 번호 이상이어야 합니다.";
+    if (start !== null && end !== null && start > end) return t("production.endMustBeAtLeastThe");
   }
   if (!batchForceFullRange.value && ![
     batchIncludeUnprocessed.value, batchIncludeNeedsRegen.value, batchIncludeVoiceChanged.value,
     batchIncludeTtsChanged.value, batchIncludeCharacterChanged.value, batchIncludeGenerationSettingsChanged.value,
-  ].some(Boolean)) return "생성 대상을 하나 이상 선택하세요.";
+  ].some(Boolean)) return t("production.selectAtLeastOneTarget");
   return "";
 });
 
@@ -307,11 +308,11 @@ function resolveTtsRulesSampleText(payload: TtsRulesPreviewPayload | null) {
 async function generateTtsRulesSample(input: { useRandomSeed?: boolean } = {}) {
   const refAudio = appSettingsStore.appSettings.ttsSampleVoice;
   if (!refAudio) {
-    ttsRulesSampleMessage.value = "TTS 설정에서 샘플 음성을 먼저 선택해야 합니다.";
+    ttsRulesSampleMessage.value = t("production.chooseASampleVoiceInTTS");
     return;
   }
   if (!ttsRulesPreviewInput.value.trim()) {
-    ttsRulesSampleMessage.value = "미리보기 원문을 입력해야 합니다.";
+    ttsRulesSampleMessage.value = t("production.enterTextToPreview");
     return;
   }
 
@@ -324,8 +325,8 @@ async function generateTtsRulesSample(input: { useRandomSeed?: boolean } = {}) {
     const text = resolveTtsRulesSampleText(previewPayload);
     if (!text) {
       ttsRulesSampleMessage.value = previewPayload?.skip_tts
-        ? "skip_tts 결과는 음성 샘플을 만들지 않습니다."
-        : "음성으로 생성할 변환 결과가 없습니다.";
+        ? t("production.noAudioForSkipTtsResults")
+        : t("production.noConvertedTextToSynthesize");
       return;
     }
 
@@ -333,13 +334,13 @@ async function generateTtsRulesSample(input: { useRandomSeed?: boolean } = {}) {
     const seedBase = input.useRandomSeed ? Math.floor(Math.random() * 2_000_000_000) : tts.seedBase;
     streamJob = await runTtsStreamJob<TtsRulesSampleResult>({
       endpoint: "/tts/sample/stream",
-      title: "TTS 규칙 샘플 생성",
-      initialDetail: "규칙 결과 음성 생성 준비 중",
+      title: t("production.generateTTSRuleSample"),
+      initialDetail: t("production.preparingRuleSample"),
       total: 1,
-      emptyBodyMessage: "규칙 샘플 생성 스트림이 비어 있습니다.",
-      errorPrefix: "규칙 샘플 생성 실패",
-      errorMessage: "규칙 샘플 생성에 실패했습니다.",
-      progressDetail: () => "규칙 결과 음성 합성 중",
+      emptyBodyMessage: t("production.emptyRuleSampleStream"),
+      errorPrefix: t("production.ruleSampleFailed"),
+      errorMessage: t("production.couldNotGenerateRuleSample"),
+      progressDetail: () => t("production.synthesizingRuleSample"),
       request: {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -352,14 +353,14 @@ async function generateTtsRulesSample(input: { useRandomSeed?: boolean } = {}) {
     });
 
     if (!streamJob.result) {
-      throw new Error("규칙 샘플 생성 결과가 없습니다.");
+      throw new Error(t("production.noRuleSampleResult"));
     }
     ttsRulesSampleResult.value = streamJob.result;
     ttsRulesSampleAudioRevision.value += 1;
-    streamJob.finish("규칙 샘플 생성 완료");
+    streamJob.finish(t("production.ruleSampleReady"));
   } catch (error) {
-    streamJob?.fail("규칙 샘플 생성 실패");
-    ttsRulesSampleMessage.value = error instanceof Error ? error.message : "규칙 샘플 생성에 실패했습니다.";
+    streamJob?.fail(t("production.ruleSampleFailed"));
+    ttsRulesSampleMessage.value = error instanceof Error ? error.message : t("production.couldNotGenerateRuleSample");
   } finally {
     ttsRulesSampleGenerating.value = false;
   }
@@ -552,6 +553,6 @@ onBeforeUnmount(() => {
       </template>
     </ViewerProductionTtsRulesSection>
 
-    <ViewerPackageExport :book-id="props.bookId" :generating="props.generatingBatchTts" />
+    <ViewerPackageExport :chapter-ranges="chapterRanges" :book-id="props.bookId" :generating="props.generatingBatchTts" />
   </div>
 </template>

@@ -1,6 +1,7 @@
+import { t } from "../i18n";
 export const LIBRARY_SECTIONS = [
-  { key: "studio", label: "Studio", sourceKind: "project", description: "음성을 제작하고 수정하는 책" },
-  { key: "audiobooks", label: "Audiobooks", sourceKind: "package", description: "가져온 오디오북을 읽고 듣기" },
+  { key: "studio", get label() { return t("app.studio"); }, sourceKind: "project", get description() { return t("librarySections.createAndEditBookAudio"); } },
+  { key: "audiobooks", get label() { return t("app.audiobooks"); }, sourceKind: "package", get description() { return t("librarySections.readAndListenToImportedAudiobooks"); } },
 ] as const;
 
 export function librarySectionForTab(tab: unknown) {

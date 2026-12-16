@@ -56,7 +56,7 @@ data class PlaybackSnapshot(
 /** Playback stops at the next reading-only chapter instead of jumping over it. */
 internal fun audioChapterRun(chapters: List<Chapter>, chapterId: String): List<Chapter> {
     val index = chapters.indexOfFirst { it.id == chapterId }
-    require(index >= 0 && chapters[index].audio != null) { "재생할 오디오 챕터가 없습니다." }
+    requireValid(index >= 0 && chapters[index].audio != null, R.string.no_audio_chapter)
     val start = chapters.take(index).indexOfLast { it.audio == null } + 1
     return chapters.drop(start).takeWhile { it.audio != null }
 }
@@ -108,7 +108,7 @@ class PlaybackService : MediaSessionService() {
                     write.position?.let { library.savePosition(it) }
                     write.done?.complete(Unit)
                 } catch (e: Exception) {
-                    library.reportError("듣던 위치 저장 실패: ${e.message}")
+                    library.reportError(getString(R.string.playback_save_failed, e.message))
                     write.done?.completeExceptionally(e)
                 }
             }
@@ -126,7 +126,7 @@ class PlaybackService : MediaSessionService() {
                 if (!loading) save()
             }
             override fun onPlayerError(error: PlaybackException) {
-                library.reportError("오디오 재생 오류: ${error.errorCodeName}. ${error.message}")
+                library.reportError(getString(R.string.audio_error, error.errorCodeName, error.message))
             }
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 if (playWhenReady) timerStoppedAt = null
@@ -160,7 +160,7 @@ class PlaybackService : MediaSessionService() {
                 override fun onAddMediaItems(session: MediaSession, controller: MediaSession.ControllerInfo,
                     mediaItems: MutableList<MediaItem>): ListenableFuture<MutableList<MediaItem>> {
                     // No caller can supply arbitrary file paths or replace the authoritative queue.
-                    return Futures.immediateFailedFuture(IllegalArgumentException("책장에서 책을 선택하세요."))
+                    return Futures.immediateFailedFuture(IllegalArgumentException(getString(R.string.select_book)))
                 }
 
                 override fun onCustomCommand(session: MediaSession, controller: MediaSession.ControllerInfo,
@@ -186,7 +186,7 @@ class PlaybackService : MediaSessionService() {
                                     val conflict = (application as BooksApplication).sync.conflicts.value.singleOrNull {
                                         it.bookId == args.getString("bookId") && it.record.kind == "playback" &&
                                             it.record.updatedAt == args.getString("updatedAt")
-                                    } ?: error("재생 위치 후보가 바뀌었습니다. 다시 선택하세요.")
+                                    } ?: error(getString(R.string.choose_again))
                                     choosePlayback(conflict, args.getBoolean("keepLocal"))
                                 }
                                 TOGGLE -> switching.withLock {
@@ -195,15 +195,15 @@ class PlaybackService : MediaSessionService() {
                                 }
                                 SEEK -> switching.withLock {
                                     val chapter = activeBook?.chapters?.single { it.id == player.currentMediaItem?.mediaId }
-                                        ?: error("재생 중인 챕터가 없습니다.")
+                                        ?: error(getString(R.string.no_active_chapter))
                                     val position = args.getLong("positionMs")
-                                    require(position in 0..chapter.durationMs) { "챕터 범위를 벗어난 재생 위치" }
+                                    require(position in 0..chapter.durationMs) { getString(R.string.playback_range) }
                                     endRepeat()
                                     player.seekTo(position)
                                 }
                                 DELETE_BOOK -> switching.withLock { deleteBook(args) }
                                 IMPORT_PACKAGE -> switching.withLock {
-                                    val uri = Uri.parse(args.getString("uri") ?: error("패키지 파일 누락"))
+                                    val uri = Uri.parse(args.getString("uri") ?: error(getString(R.string.package_missing)))
                                     val expected = args.getString("expectedId")?.let { it to args.getInt("expectedVersion") }
                                     // A catalog import validates identity before mutation, so another book's queue can keep playing.
                                     if (expected == null || expected.first == activeBook?.id) stopAndFlush()
@@ -213,20 +213,20 @@ class PlaybackService : MediaSessionService() {
                                 }
                                 SLEEP -> {
                                     val minutes = args.getInt("minutes", 0)
-                                    require(minutes in -1..180) { "잘못된 타이머 값" }
+                                    require(minutes in -1..180) { getString(R.string.invalid_timer) }
                                     if (repeating != null) repeatChapterEndSleep = minutes == -1
                                     player.pauseAtEndOfMediaItems = minutes == -1 && repeating == null
                                     if (minutes > 0) sleepTimer.start(minutes * 60_000L) else sleepTimer.cancel()
                                     timerStoppedAt = null
                                     publish()
                                 }
-                                else -> error("알 수 없는 재생 명령")
+                                else -> error(getString(R.string.unknown_command))
                             }
                             result.set(SessionResult(SessionResult.RESULT_SUCCESS, extras))
                         } catch (e: Exception) {
                             if (customCommand.customAction != IMPORT_PACKAGE && customCommand.customAction != CHOOSE_PLAYBACK)
-                                library.reportError(e.message ?: "재생 명령 실패")
-                            result.set(SessionResult(SessionError.ERROR_BAD_VALUE, Bundle().apply { putString("error", e.operationMessage()) }))
+                                library.reportError(e.displayMessage(this@PlaybackService) ?: getString(R.string.playback_failed))
+                            result.set(SessionResult(SessionError.ERROR_BAD_VALUE, Bundle().apply { putString("error", e.operationMessage(this@PlaybackService)) }))
                         }
                     }
                     return result
@@ -288,20 +288,20 @@ class PlaybackService : MediaSessionService() {
     }
 
     private suspend fun openBook(args: Bundle) {
-        val id = args.getString("bookId") ?: error("책 ID 누락")
+        val id = args.getString("bookId") ?: error(getString(R.string.book_id_missing))
         flush(capture())
         library.load()
         library.markOpened(id)
-        val book = library.books.value.singleOrNull { it.id == id } ?: error("책을 찾을 수 없습니다: $id")
+        val book = library.books.value.singleOrNull { it.id == id } ?: error(getString(R.string.book_missing, id))
         val uid = args.getString("segmentUid")
-        if (uid != null) require(args.getInt("version") == book.packageVersion) { "패키지가 갱신되었습니다. 문장을 다시 선택하세요." }
+        if (uid != null) require(args.getInt("version") == book.packageVersion) { getString(R.string.sentence_changed) }
         val targetChapter = uid?.let { target -> book.chapters.single { chapter -> chapter.segments.any { it.uid == target } } }
         val target = targetChapter?.segments?.single { it.uid == uid }
-        if (args.getBoolean("repeat")) require(target != null && target.endMs > target.startMs) { "재생할 오디오 구간이 없는 문장입니다." }
-        if (!args.containsKey("chapterId") && target == null) require(book.positionError == null) { book.positionError!! }
+        if (args.getBoolean("repeat")) require(target != null && target.endMs > target.startMs) { getString(R.string.sentence_no_audio) }
+        if (!args.containsKey("chapterId") && target == null) require(book.positionError == null) { getString(book.positionError!!) }
         val chapterId = targetChapter?.id ?: args.getString("chapterId") ?: book.chapterId
         val index = book.chapters.indexOfFirst { it.id == chapterId }
-        require(index >= 0) { "책에 없는 챕터 ID: $chapterId" }
+        require(index >= 0) { getString(R.string.chapter_id_unknown, chapterId) }
         if (book.chapters[index].audio == null) {
             stopAndFlush()
             activeBook = book
@@ -312,9 +312,9 @@ class PlaybackService : MediaSessionService() {
         val queue = audioChapterRun(book.chapters, chapterId)
         val position = target?.startMs ?: if (args.containsKey("positionMs")) args.getLong("positionMs")
             else if (args.containsKey("chapterId")) 0L else book.positionMs
-        require(position in 0..book.chapters[index].durationMs) { "재생 위치가 챕터 범위를 벗어났습니다." }
+        require(position in 0..book.chapters[index].durationMs) { getString(R.string.playback_outside) }
         withContext(Dispatchers.IO) {
-            queue.forEach { require(library.audioFile(book, it).isFile) { "챕터 파일 누락: ${it.title}. 기존 위치를 보존했습니다." } }
+            queue.forEach { require(library.audioFile(book, it).isFile) { getString(R.string.chapter_file_missing, it.title) } }
         }
         if (activeBook?.id == book.id && activeBook?.packageVersion == book.packageVersion && readingChapterId == null && !args.containsKey("chapterId") && target == null && player.playbackState != Player.STATE_ENDED && player.playerError == null) {
             endRepeat()
@@ -418,9 +418,9 @@ class PlaybackService : MediaSessionService() {
     }
 
     private suspend fun deleteBook(args: Bundle) {
-        val id = args.getString("bookId") ?: error("삭제할 책 ID 누락")
+        val id = args.getString("bookId") ?: error(getString(R.string.delete_id_missing))
         library.load()
-        require(library.books.value.any { it.id == id }) { "삭제할 책이 없습니다." }
+        require(library.books.value.any { it.id == id }) { getString(R.string.delete_book_missing) }
         if (activeBook?.id == id) stopAndFlush() else flush(null)
         library.deleteBook(id)
     }

@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { onBeforeUnmount, ref } from "vue";
 import { useToastStore } from "../../store/toastStore";
 
@@ -23,7 +24,7 @@ export function useVoiceTestAudio() {
     audio.addEventListener("error", stopActiveAudio, { once: true });
     void audio.play().catch(() => {
       stopActiveAudio();
-      toastStore.pushToast({ type: "error", message: "오디오 재생에 실패했습니다.", durationMs: 2600 });
+      toastStore.pushToast({ type: "error", message: t("voiceTestAudio.audioPlaybackFailed"), durationMs: 2600 });
     });
   }
 

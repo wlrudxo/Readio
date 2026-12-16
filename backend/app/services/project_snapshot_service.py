@@ -7,6 +7,7 @@ from typing import Any
 
 from fastapi import HTTPException
 
+from ..ui_error import UiError
 from .document_model_service import epub_matches_document
 from .project_service import BookPaths, get_book_paths
 from .project_state_service import read_project_revision
@@ -70,7 +71,7 @@ def inspect_project_snapshot(book_id: str) -> dict[str, Any]:
 
     book = read_json(paths.book_json, default=None)
     if book is None:
-        raise HTTPException(status_code=404, detail=f"Book not found: {book_id}")
+        raise UiError(404, f"Book not found: {book_id}", "errors.bookMissing", book_id)
     document_model = read_json(paths.document_model_json, default=None)
     segments = read_jsonl(paths.segments_jsonl)
     segment_manifest = read_segment_manifest(book_id)
@@ -125,6 +126,7 @@ def require_current_project_snapshot(book_id: str) -> dict[str, Any]:
         detail={
             "code": "document_v2_rebuild_required",
             "message": describe_snapshot_failure(status),
+            "ui": {"code": "library.stale", "params": [", ".join(status["problems"])]},
             "book_id": status["book_id"],
             "problems": status["problems"],
             "action": f"POST /books/{status['book_id']}/document-v2/bootstrap/stream",

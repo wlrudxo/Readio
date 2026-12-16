@@ -3,10 +3,10 @@ package com.audiobookmaker.player
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 
-enum class ReaderFont(val label: String) {
-    DEFAULT("기본"),
-    SANS("고딕"),
-    SERIF("명조"),
+enum class ReaderFont(@androidx.annotation.StringRes val label: Int) {
+    DEFAULT(R.string.reader_default),
+    SANS(R.string.reader_sans),
+    SERIF(R.string.reader_serif),
 }
 
 val ReaderFont.family: FontFamily
@@ -17,10 +17,10 @@ val ReaderFont.family: FontFamily
     }
 
 /** Reading background. [DEFAULT] follows the system light/dark mode; the others are fixed. */
-enum class ReaderTheme(val label: String) {
-    DEFAULT("기본"),
-    PAPER("종이"),
-    BLACK("검정"),
+enum class ReaderTheme(@androidx.annotation.StringRes val label: Int) {
+    DEFAULT(R.string.reader_default),
+    PAPER(R.string.reader_paper),
+    BLACK(R.string.reader_black),
 }
 
 /** [ink] body text, [muted] page chrome labels, [accent] scrap underline and controls. */

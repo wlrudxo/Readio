@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { computed, ref, shallowRef, watch, type Ref } from "vue";
 import type { TtsJobManifestSummary, TtsSegmentViewItem } from "../components/viewer/ViewerWorkspaceProduction.types";
 import { fetchJson, type ChapterSegmentRange, type GeneratedAudioSummary } from "../lib/api";
@@ -225,7 +226,7 @@ export function useViewerSegments(options: UseViewerSegmentsOptions) {
       }>(
         `/books/${encodeURIComponent(options.bookId.value)}/segments/status-index?${query}`,
         undefined,
-        "세그먼트 상태를 불러오지 못했습니다.",
+        t("segments.couldNotLoadSegmentStatus"),
       );
       if (statusIndexLoadKey !== loadKey) {
         // Superseded by a newer query (e.g. settings changed mid-flight);
@@ -255,7 +256,7 @@ export function useViewerSegments(options: UseViewerSegmentsOptions) {
         statusIndexSegments.value = [];
         chapterRanges.value = [];
         audioSummary.value = null;
-        statusIndexError.value = error instanceof Error ? error.message : "세그먼트 상태를 불러오지 못했습니다.";
+        statusIndexError.value = error instanceof Error ? error.message : t("segments.couldNotLoadSegmentStatus");
         statusIndexLoadedKey = "";
         options.onSegmentsChanged();
         options.onSelectionChanged();
@@ -289,7 +290,7 @@ export function useViewerSegments(options: UseViewerSegmentsOptions) {
       const payload = await fetchJson<{ item?: TtsSegmentViewItem | null }>(
         `/books/${encodeURIComponent(options.bookId.value)}/segments/${encodeURIComponent(String(normalizedSegmentNo))}?${query}`,
         undefined,
-        "세그먼트 정보를 불러오지 못했습니다.",
+        t("segments.couldNotLoadSegmentInfo"),
       );
       if (payload.item) {
         selectedSegmentDetailCache.value = {
@@ -315,7 +316,7 @@ export function useViewerSegments(options: UseViewerSegmentsOptions) {
       const payload = await fetchJson<TtsJobManifestSummary>(
         `/books/${encodeURIComponent(bookId)}/generate/jobs/${encodeURIComponent(normalizedJobId)}`,
         undefined,
-        "TTS job manifest load failed",
+        t("generation.jobLoad"),
       );
       if (bookId !== options.bookId.value) return null;
       lastTtsJobManifest.value = payload;
@@ -348,8 +349,8 @@ export function useViewerSegments(options: UseViewerSegmentsOptions) {
     toastStore.pushToast({
       type: "warning",
       message: seconds
-        ? `세그먼트 #${segmentNo}가 ${seconds}초로 30초 제한을 초과했습니다.`
-        : `세그먼트 #${segmentNo}가 30초 제한을 초과했습니다.`,
+        ? t("segments.durationExceeded", segmentNo, seconds)
+        : t("segments.tooLong", segmentNo),
       durationMs: 4200,
     });
   }
@@ -359,7 +360,7 @@ export function useViewerSegments(options: UseViewerSegmentsOptions) {
     if (exceededCount <= 0) return;
     toastStore.pushToast({
       type: "warning",
-      message: `${exceededCount}개 세그먼트가 30초 제한을 초과했습니다.`,
+      message: t("segments.tooLongCount", exceededCount),
       durationMs: 4200,
     });
   }
@@ -367,7 +368,7 @@ export function useViewerSegments(options: UseViewerSegmentsOptions) {
   async function rulesSaved(bookId: string) {
     const saved = await waitForTtsRulesSave(bookId);
     if (options.bookId.value !== bookId) return false;
-    if (!saved) toastStore.pushToast({ type: "error", message: "읽기 규칙을 저장한 뒤 다시 생성하세요." });
+    if (!saved) toastStore.pushToast({ type: "error", message: t("segments.saveReadingRulesAndRetry") });
     return saved;
   }
 
@@ -376,7 +377,7 @@ export function useViewerSegments(options: UseViewerSegmentsOptions) {
     const { segmentNo: targetSegmentNo, segmentUid } = input;
     if (!bookId || generatingSelectedTtsSegment.value) return;
     if (!segmentUid) {
-      toastStore.pushToast({ type: "error", message: "문장 UID를 확인할 수 없습니다. 본문을 다시 불러오세요." });
+      toastStore.pushToast({ type: "error", message: t("segments.sentenceUIDUnavailableReloadText") });
       return;
     }
 
@@ -387,13 +388,13 @@ export function useViewerSegments(options: UseViewerSegmentsOptions) {
     try {
       const streamJob = await runTtsStreamJob<GeneratePayload>({
         endpoint: `/books/${encodeURIComponent(bookId)}/generate/stream`,
-        title: "선택 세그먼트 음성 생성",
-        initialDetail: `세그먼트 ${targetSegmentNo} 생성 준비 중`,
+        title: t("segments.generateSelectedSegment"),
+        initialDetail: t("segments.preparingSegment", targetSegmentNo),
         total: 1,
-        errorMessage: "선택 세그먼트 생성 실패",
+        errorMessage: t("segments.selectedSegmentFailed"),
         progressDetail: (event) => {
           const segmentNo = eventSegmentNo(event);
-          return Number.isFinite(segmentNo) ? `세그먼트 ${segmentNo} 음성 합성 중` : "음성 합성 중";
+          return Number.isFinite(segmentNo) ? t("segments.synthesizingSegment", segmentNo) : t("segments.synthesizingAudio");
         },
         onJob: (job) => {
           backendJobId = String(job.jobId ?? "").trim();
@@ -414,12 +415,12 @@ export function useViewerSegments(options: UseViewerSegmentsOptions) {
       const payload = streamJob.result;
       showSelectedDurationWarning(targetSegmentNo, payload.warnings ?? []);
       if (payload.cancelled) streamJob.cancel(payload.selected_count);
-      else streamJob.finish(`세그먼트 ${targetSegmentNo} 생성 완료`);
+      else streamJob.finish(t("segments.segmentGenerated", targetSegmentNo));
     } catch (error) {
       console.error(error);
       toastStore.pushToast({
         type: "error",
-        message: error instanceof Error ? `TTS 생성 실패: ${error.message}` : "TTS 생성 실패",
+        message: error instanceof Error ? t("segments.ttsFailedReason", error.message) : t("segments.ttsFailed"),
         durationMs: 4600,
       });
     } finally {
@@ -468,13 +469,13 @@ export function useViewerSegments(options: UseViewerSegmentsOptions) {
             ...buildTtsGenerationPlanSettings(generationSettings),
           }),
         },
-        "TTS generation plan failed",
+        t("segments.planningFailed"),
       );
     } catch (error) {
       console.error(error);
       toastStore.pushToast({
         type: "error",
-        message: error instanceof Error ? `생성 계획 실패: ${error.message}` : "생성 계획 실패",
+        message: error instanceof Error ? t("segments.planningFailedReason", error.message) : t("segments.planningFailed"),
         durationMs: 4200,
       });
       return;
@@ -485,25 +486,25 @@ export function useViewerSegments(options: UseViewerSegmentsOptions) {
     if (targetSegmentNos.length === 0) {
       toastStore.pushToast({
         type: "warning",
-        message: "생성할 세그먼트가 없습니다.",
+        message: t("segments.noSegmentsToGenerate"),
         durationMs: 3200,
       });
       return;
     }
 
     const confirmed = await confirmStore.openConfirm({
-      title: "음성 생성 확인",
-      message: "선택한 조건으로 음성을 생성합니다.",
+      title: t("segments.confirmGeneration"),
+      message: t("segments.generateAudioWithSelectedOptions"),
       details: [
-        `${getTtsModel(generationSettings.checkpoint).label} · ${numSteps}스텝 · 시드 ${generationSettings.seedBase}`,
-        `범위: 문장 ${plan.start_segment_no ?? "-"}–${plan.end_segment_no ?? "-"} (${Number(plan.scoped_count ?? 0)}개)`,
-        `신규 ${Number(plan.new_count ?? 0)}개 · 재생성 ${Number(plan.regen_count ?? 0)}개`,
-        `음성 합성 ${Number(plan.synthesize_count ?? 0)}개 · 무음/건너뛰기 ${Number(plan.skip_count ?? 0)}개`,
-        `라벨·음성 미지정 등으로 생성 불가: ${Number(plan.excluded_count ?? 0)}개`,
-        `총 처리: ${Number(plan.target_count ?? targetSegmentNos.length)}개`,
+        t("batchGenerateSection.generationSummary", getTtsModel(generationSettings.checkpoint).label, numSteps, generationSettings.seedBase),
+        t("segments.sentenceRange", plan.start_segment_no ?? "-", plan.end_segment_no ?? "-", Number(plan.scoped_count ?? 0)),
+        t("segments.generationCounts", Number(plan.new_count ?? 0), Number(plan.regen_count ?? 0)),
+        t("segments.synthesizeSilentSkip", Number(plan.synthesize_count ?? 0), Number(plan.skip_count ?? 0)),
+        t("segments.unavailableCount", Number(plan.excluded_count ?? 0)),
+        t("segments.totalToProcess", Number(plan.target_count ?? targetSegmentNos.length)),
       ],
-      confirmText: "생성",
-      cancelText: "취소",
+      confirmText: t("segments.generate"),
+      cancelText: t("libraryBookNotes.cancel"),
       tone: "warning",
     });
     if (!confirmed || options.bookId.value !== bookId) {
@@ -515,13 +516,13 @@ export function useViewerSegments(options: UseViewerSegmentsOptions) {
     try {
       const streamJob = await runTtsStreamJob<GeneratePayload>({
         endpoint: `/books/${encodeURIComponent(bookId)}/generate/stream`,
-        title: "프로젝트 음성 생성",
-        initialDetail: "생성 준비 중",
+        title: t("segments.generateProjectAudio"),
+        initialDetail: t("segments.preparingGeneration"),
         total: targetSegmentNos.length,
-        errorMessage: "프로젝트 음성 생성 실패",
+        errorMessage: t("segments.projectGenerationFailed"),
         progressDetail: (event) => {
           const segmentNo = eventSegmentNo(event);
-          return Number.isFinite(segmentNo) ? `세그먼트 ${segmentNo} 음성 합성 중` : "음성 합성 중";
+          return Number.isFinite(segmentNo) ? t("segments.synthesizingSegment", segmentNo) : t("segments.synthesizingAudio");
         },
         onJob: (job) => {
           backendJobId = String(job.jobId ?? "").trim();
@@ -542,12 +543,12 @@ export function useViewerSegments(options: UseViewerSegmentsOptions) {
       const payload = streamJob.result;
       showBatchDurationWarning(payload.warnings ?? []);
       if (payload.cancelled) streamJob.cancel(payload.selected_count);
-      else streamJob.finish(`음성 ${payload.synthesized_count}개 세그먼트 생성 완료`);
+      else streamJob.finish(t("segments.segmentsGenerated", payload.synthesized_count));
     } catch (error) {
       console.error(error);
       toastStore.pushToast({
         type: "error",
-        message: error instanceof Error ? `일괄 생성 실패: ${error.message}` : "일괄 생성 실패",
+        message: error instanceof Error ? t("segments.batchFailedReason", error.message) : t("segments.batchFailed"),
         durationMs: 4600,
       });
     } finally {
@@ -561,25 +562,25 @@ export function useViewerSegments(options: UseViewerSegmentsOptions) {
     const streamJob = await runTtsStreamJob<DocumentV2BootstrapPayload>({
       endpoint: `/books/${encodeURIComponent(options.bookId.value)}/document-v2/bootstrap/stream`,
       request: { method: "POST" },
-      title: "세그먼트 재구성",
-      initialDetail: "문서 구조 확인 중",
+      title: t("segments.rebuildSegments"),
+      initialDetail: t("segments.checkingDocumentStructure"),
       total: 100,
-      emptyBodyMessage: "세그먼트 재구성 응답이 비어 있습니다.",
-      errorPrefix: "Document v2 bootstrap failed",
-      errorMessage: "세그먼트 재구성 실패",
-      completeDetail: "재구성 결과 반영 중",
-      progressDetail: () => "세그먼트 재구성 중",
+      emptyBodyMessage: t("segments.emptyRebuildResponse"),
+      errorPrefix: t("segments.v2RebuildFailed"),
+      errorMessage: t("segments.rebuildFailed"),
+      completeDetail: t("segments.applyingRebuild"),
+      progressDetail: () => t("segments.rebuildingSegments"),
     });
     const payload = streamJob.result;
     if (!payload) {
-      streamJob.fail("세그먼트 재구성 결과가 없습니다.");
-      throw new Error("Document v2 bootstrap completed without result");
+      streamJob.fail(t("segments.noRebuildResult"));
+      throw new Error(t("segments.noRebuildResult"));
     }
     try {
       await refreshStatusIndexAndSelectedDetail(selectedSegmentNo.value);
-      streamJob.finish(`세그먼트 ${payload.segments?.count ?? 0}개 재구성 완료`);
+      streamJob.finish(t("segments.rebuiltCount", payload.segments?.count ?? 0));
     } catch (error) {
-      streamJob.fail("재구성 결과 반영 실패");
+      streamJob.fail(t("segments.couldNotApplyRebuild"));
       throw error;
     }
     return payload;
@@ -589,7 +590,7 @@ export function useViewerSegments(options: UseViewerSegmentsOptions) {
     return fetchJson<DocumentV2RebuildPreviewPayload>(
       `/books/${encodeURIComponent(options.bookId.value)}/document-v2/rebuild-preview`,
       undefined,
-      "Document v2 rebuild preview failed",
+      t("library.couldNotLoadRebuildPreview"),
     );
   }
 
@@ -599,28 +600,28 @@ export function useViewerSegments(options: UseViewerSegmentsOptions) {
   }
 
   function formatSegmentationStatus(status: string | undefined) {
-    if (status === "current") return "최신";
-    if (status === "stale") return "구버전";
-    if (status === "unknown") return "미확인";
+    if (status === "current") return t("libraryMetadataDialog.upToDate");
+    if (status === "stale") return t("libraryMetadataDialog.outdated");
+    if (status === "unknown") return t("libraryMetadataDialog.unknown");
     return status || "-";
   }
 
   function buildDocumentV2PreviewDetails(payload: DocumentV2RebuildPreviewPayload | null) {
     if (!payload) {
-      return ["재생성 preview를 불러오지 못했습니다. 실행하면 현재 규칙으로 세그먼트를 다시 구성합니다."];
+      return [t("segments.previewUnavailableRebuildWillUseCurrent")];
     }
 
     const diff = payload.diff ?? {};
     const segmentation = payload.segmentation;
     const details = [
-      `현재 세그먼트: ${Number(payload.current?.count ?? 0)}개`,
-      `재생성 후: ${Number(payload.next?.count ?? 0)}개 (${formatCountDelta(Number(diff.count_delta ?? 0))})`,
-      `분할 규칙 상태: ${formatSegmentationStatus(segmentation?.current?.status)}`,
-      `저장 규칙: ${segmentation?.current?.stored?.version ?? "-"}`,
-      `적용할 규칙: ${segmentation?.next?.segmentation_ruleset?.version ?? segmentation?.current?.current?.version ?? "-"}`,
-      `유지되는 UID: ${Number(diff.kept_uid_count ?? 0)}개`,
-      `추가 UID: ${Number(diff.added_uid_count ?? 0)}개 / 제거 UID: ${Number(diff.removed_uid_count ?? 0)}개`,
-      `번호 변경 UID: ${Number(diff.renumbered_uid_count ?? 0)}개`,
+      t("segments.currentSegments", Number(payload.current?.count ?? 0)),
+      t("segments.afterRebuild", Number(payload.next?.count ?? 0), formatCountDelta(Number(diff.count_delta ?? 0))),
+      t("segments.ruleStatus", formatSegmentationStatus(segmentation?.current?.status)),
+      t("segments.savedRules", segmentation?.current?.stored?.version ?? "-"),
+      t("segments.newRules", segmentation?.next?.segmentation_ruleset?.version ?? segmentation?.current?.current?.version ?? "-"),
+      t("segments.uidsKept", Number(diff.kept_uid_count ?? 0)),
+      t("segments.uidsAddedRemoved", Number(diff.added_uid_count ?? 0), Number(diff.removed_uid_count ?? 0)),
+      t("segments.renumberedUIDs", Number(diff.renumbered_uid_count ?? 0)),
     ];
 
     return details;
@@ -632,11 +633,11 @@ export function useViewerSegments(options: UseViewerSegmentsOptions) {
     try {
       const preview = await loadDocumentV2RebuildPreview();
       const confirmed = await confirmStore.openConfirm({
-        title: "세그먼트 구조를 재생성할까요?",
-        message: "현재 세그먼트 구성과 재생성 후 구성을 비교했습니다.",
+        title: t("segments.rebuildSegmentStructure"),
+        message: t("segments.comparisonBeforeAndAfterRebuild"),
         details: buildDocumentV2PreviewDetails(preview),
-        confirmText: "재구성",
-        cancelText: "취소",
+        confirmText: t("project.rebuild"),
+        cancelText: t("libraryBookNotes.cancel"),
         tone: "warning",
       });
       if (!confirmed) {
@@ -647,14 +648,14 @@ export function useViewerSegments(options: UseViewerSegmentsOptions) {
       await options.onDocumentV2Bootstrapped?.();
       toastStore.pushToast({
         type: "success",
-        message: `v2 재구성 완료. 세그먼트 ${payload?.segments?.count ?? 0}개`,
+        message: t("segments.v2RebuiltSegments", payload?.segments?.count ?? 0),
         durationMs: 3600,
       });
     } catch (error) {
       console.error(error);
       toastStore.pushToast({
         type: "error",
-        message: "v2 문서 재구성 실패",
+        message: t("segments.v2RebuildFailed"),
         durationMs: 3200,
       });
     } finally {

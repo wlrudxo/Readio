@@ -29,7 +29,7 @@ data class CatalogBook(val id: String, val title: String, val author: String?, v
 
 internal fun decodeCatalog(text: String): List<CatalogBook> {
     val root = JSONObject(text)
-    require(root.getInt("schema_version") == 1) { "지원하지 않는 클라우드 카탈로그 버전" }
+    requireValid(root.getInt("schema_version") == 1, R.string.catalog_version)
     val rows = root.getJSONArray("books")
     val books = (0 until rows.length()).map { index ->
         val row = rows.getJSONObject(index)
@@ -39,7 +39,7 @@ internal fun decodeCatalog(text: String): List<CatalogBook> {
             if (row.isNull("cover_file")) null else row.getString("cover_file"), row.getInt("chapter_count"),
             row.getInt("audio_chapter_count"), row.getLong("character_count"))
     }
-    require(books.map { it.id }.distinct().size == books.size) { "카탈로그에 중복 책 ID가 있습니다." }
+    requireValid(books.map { it.id }.distinct().size == books.size, R.string.catalog_duplicate)
     return books
 }
 
@@ -67,7 +67,7 @@ private fun naturalCompare(left: List<String>, right: List<String>): Int {
     }
     return left.size - right.size
 }
-enum class ShelfFilter(val label: String) { ALL("전체"), READING("읽는 중"), AUDIO("오디오북"), DOWNLOADED("내려받음") }
+enum class ShelfFilter(@androidx.annotation.StringRes val label: Int) { ALL(R.string.all), READING(R.string.reading), AUDIO(R.string.audiobook), DOWNLOADED(R.string.downloaded) }
 internal fun ShelfEntry.matches(filter: ShelfFilter): Boolean = when (filter) {
     ShelfFilter.ALL -> true
     ShelfFilter.READING -> local != null && local.lastOpened > 0 && local.progress < 0.995f
@@ -102,7 +102,7 @@ internal fun openPackageAction(entry: ShelfEntry, wifi: Boolean, connected: Bool
 data class CloudTransfer(val bookId: String, val bytes: Long, val total: Long, val importing: Boolean = false)
 
 /** Catalog and covers survive offline restarts. Package ownership remains in LibraryRepository. */
-class CloudLibrary(context: Context, private val library: LibraryRepository, val source: CloudLibrarySource,
+class CloudLibrary(private val context: Context, private val library: LibraryRepository, val source: CloudLibrarySource,
     private val root: File = File(context.filesDir, "cloud-library"),
     private val preferences: SharedPreferences = context.getSharedPreferences("cloud-library", Context.MODE_PRIVATE)) {
     private val cache = AtomicFile(File(root, "catalog.json"))
@@ -140,7 +140,7 @@ class CloudLibrary(context: Context, private val library: LibraryRepository, val
         try {
             mutableStatus.value = SyncStatus.Syncing
             withContext(Dispatchers.IO) {
-                val text = source.catalog() ?: error("PC에서 클라우드 서재를 발행해 주세요.")
+                val text = source.catalog() ?: error(context.getString(R.string.catalog_publish))
                 val incoming = decodeCatalog(text)
                 val job = currentCoroutineContext()
                 job.ensureActive()
@@ -157,7 +157,7 @@ class CloudLibrary(context: Context, private val library: LibraryRepository, val
                         try {
                             if (source.download(book.coverFile!!, partial) { job.ensureActive() }) {
                                 job.ensureActive()
-                                check(partial.renameTo(cover)) { "표지 저장 실패" }
+                                check(partial.renameTo(cover)) { context.getString(R.string.cover_failed) }
                                 mutableCovers.value += cover.path
                             }
                         } finally { partial.delete() }
@@ -167,25 +167,25 @@ class CloudLibrary(context: Context, private val library: LibraryRepository, val
             }
             mutableStatus.value = SyncStatus.Done(System.currentTimeMillis())
         } catch (error: CancellationException) { mutableStatus.value = SyncStatus.Off; throw error }
-        catch (error: Exception) { mutableStatus.value = if (error is DriveDisconnectedException) SyncStatus.Disconnected else SyncStatus.Failed(error.message ?: "카탈로그 읽기 실패") }
+        catch (error: Exception) { mutableStatus.value = if (error is DriveDisconnectedException) SyncStatus.Disconnected else SyncStatus.Failed(error.displayMessage(context) ?: context.getString(R.string.catalog_failed)) }
         finally { refreshing.unlock() }
     }
 
     suspend fun pin(id: String, pinned: Boolean) = withContext(Dispatchers.IO) {
         val next = if (pinned) pins.value + id else pins.value - id
-        check(preferences.edit().putStringSet("pinned", next).commit()) { "보관 설정 저장 실패" }
+        check(preferences.edit().putStringSet("pinned", next).commit()) { context.getString(R.string.pin_failed) }
         mutablePins.value = next
     }
     suspend fun setLimit(bytes: Long) = withContext(Dispatchers.IO) {
         require(bytes >= 0)
-        check(preferences.edit().putLong("limit", bytes).commit()) { "저장 한도 저장 실패" }
+        check(preferences.edit().putLong("limit", bytes).commit()) { context.getString(R.string.storage_failed) }
         mutableLimit.value = bytes
     }
 
     /** Cancellation ends before import starts. Once the service commits, finish cleanup and return its book. */
     suspend fun download(book: CatalogBook, protected: () -> Set<String>,
         import: suspend (File, CatalogBook) -> Book): Book? = downloading.withLock {
-        check(source.configured()) { "Google Drive에 로그인해 주세요." }
+        check(source.configured()) { context.getString(R.string.drive_sign_in) }
         root.mkdirs()
         val file = File(root, "download.abk.part")
         mutableTransfer.value = CloudTransfer(book.id, 0, book.packageBytes)
@@ -201,7 +201,7 @@ class CloudLibrary(context: Context, private val library: LibraryRepository, val
                 mutableWaiting.value += book.id
                 return@withLock null
             }
-            check(file.length() == book.packageBytes) { "카탈로그와 내려받은 패키지 크기가 다릅니다. 다시 동기화하세요." }
+            check(file.length() == book.packageBytes) { context.getString(R.string.catalog_size) }
             currentCoroutineContext().ensureActive()
             mutableTransfer.value = CloudTransfer(book.id, book.packageBytes, book.packageBytes, true)
             withContext(NonCancellable) {

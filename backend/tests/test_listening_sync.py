@@ -157,7 +157,7 @@ def test_sync_reports_only_applied_changes_and_checks_packages_once(devices, mon
         db.execute("INSERT INTO packages VALUES ('both', 1, '{}', ?)", (stamp(1),))
     monkeypatch.setattr(sync.marks, "PROJECTS_DIR", library.DATABASE_PATH.parent)
     (sync.marks.PROJECTS_DIR / "both").mkdir()
-    monkeypatch.setattr(sync.marks, "position_label", lambda entry, position: entry)
+    monkeypatch.setattr(sync.marks, "position_labels", lambda entry, position, field: {field: entry})
     rows = [{"book_id": book, "kind": "reading", "record_id": "current", "value": {"segment_uid": "peer"},
              "updated_at": stamp(2), "deleted": 0} for book in ("both", "absent", "other")]
     rows.append({"book_id": "deleted", "kind": "bookmark", "record_id": "id", "value": {},
@@ -253,7 +253,7 @@ def test_explicit_playback_choice_after_player_advanced_survives_restart(devices
     devices("pc")
     monkeypatch.setattr(library, "now_iso", lambda: stamp(1))
     monkeypatch.setattr(sync.marks, "book_entry", lambda book, installed: book)
-    monkeypatch.setattr(sync.marks, "position_label", lambda book, position: position["segment_uid"])
+    monkeypatch.setattr(sync.marks, "position_labels", lambda book, position, field: {field: position["segment_uid"]})
     library.put_record("book", "playback", "position", {"segment_uid": "local", "offset_ms": 0}, updated_at=stamp(1))
     cloud = {"segment_uid": "cloud", "offset_ms": 123}
     moved = {"segment_uid": "moved", "offset_ms": 456}
@@ -283,7 +283,7 @@ def test_reading_conflict_choice_preserves_playback_and_device_layout(devices, m
     monkeypatch.setattr(library, "now_iso", lambda: stamp(1))
     devices("A")
     monkeypatch.setattr(sync.marks, "book_entry", lambda book, installed: book)
-    monkeypatch.setattr(sync.marks, "position_label", lambda book, position: position["segment_uid"])
+    monkeypatch.setattr(sync.marks, "position_labels", lambda book, position, field: {field: position["segment_uid"]})
     library.put_record("book", "reading", "current", {"segment_uid": "local"}, updated_at=stamp(1))
     library.put_record("book", "reading", "position", {"segmentUid": "local", "path": "local.xhtml"}, updated_at=stamp(1))
     library.put_record("book", "playback", "position", {"segment_uid": "audio", "offset_ms": 12}, updated_at=stamp(1))

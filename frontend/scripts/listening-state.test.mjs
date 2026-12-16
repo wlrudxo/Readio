@@ -1,3 +1,4 @@
+import * as i18n from "../src/renderer/i18n.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -24,7 +25,7 @@ function fixture(windows = []) {
       constructor() { windows.push(this); }
       postMessage(data) { for (const other of windows) if (other !== this) other.onmessage({ data }); }
     } }, document: { addEventListener() {} },
-    require: (name) => name === "vue" ? vue : { fetchJson(path, options) {
+    require: (name) => name.endsWith("/i18n") ? i18n : name === "vue" ? vue : { fetchJson(path, options) {
       let resolve, reject;
       const promise = new Promise((yes, no) => { resolve = yes; reject = no; });
       calls.push({ path, options, body: options?.body ? JSON.parse(options.body) : null, resolve, reject });

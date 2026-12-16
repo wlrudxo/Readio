@@ -8,6 +8,7 @@ import wave
 from pathlib import Path
 
 from fastapi import HTTPException
+from ..ui_error import UiError
 from ..utils.wav import read_wav_frames
 
 from .tts_runtime_service import resolve_ffmpeg_shared_bin
@@ -57,7 +58,7 @@ def resolve_ffmpeg_tool(name: str) -> Path:
 def probe_audio_duration_ms(path: Path) -> int:
     resolved = path.resolve()
     if not resolved.is_file():
-        raise HTTPException(status_code=400, detail=f"Audio file not found: {resolved}")
+        raise UiError(400, f"Audio file not found: {resolved}", "errors.audioMissing", resolved)
 
     if resolved.suffix.lower() == ".wav":
         duration_ms = _wav_duration_ms(resolved)
@@ -86,15 +87,15 @@ def probe_audio_duration_ms(path: Path) -> int:
             timeout=20,
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
-        raise HTTPException(status_code=400, detail=f"Audio duration probe failed: {resolved}") from exc
+        raise UiError(400, f"Audio duration probe failed: {resolved}", "errors.probe", resolved) from exc
 
     if result.returncode != 0:
         detail = result.stderr.strip() or "unsupported or malformed audio"
-        raise HTTPException(status_code=400, detail=f"Audio decode validation failed: {resolved} ({detail})")
+        raise UiError(400, f"Audio decode validation failed: {resolved} ({detail})", "errors.decode", resolved, detail)
     try:
         duration_seconds = float(result.stdout.strip())
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail=f"Invalid audio duration: {resolved}") from exc
+        raise UiError(400, f"Invalid audio duration: {resolved}", "errors.invalidDuration", resolved) from exc
     if not math.isfinite(duration_seconds) or duration_seconds <= 0:
-        raise HTTPException(status_code=400, detail=f"Audio has no usable duration: {resolved}")
+        raise UiError(400, f"Audio has no usable duration: {resolved}", "errors.duration", resolved)
     return max(1, round(duration_seconds * 1000))

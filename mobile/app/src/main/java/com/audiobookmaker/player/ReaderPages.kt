@@ -67,7 +67,7 @@ internal data class ReaderPage(val pieces: List<PagePiece>, val anchor: String?,
  */
 internal fun paginate(blocks: List<MeasuredBlock>, width: Int, height: Int, gap: Int,
     imageScale: Float = 1f, largeImage: Float = 0.5f): List<ReaderPage> {
-    require(width > 0 && height > 0) { "쪽 크기 오류: ${width}x$height" }
+    requireValid(width > 0 && height > 0, R.string.page_size_error, width, height)
     val pages = mutableListOf<ReaderPage>()
     var pieces = mutableListOf<PagePiece>()
     var starts = mutableListOf<String>()

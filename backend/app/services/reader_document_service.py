@@ -8,6 +8,7 @@ from typing import Any
 
 from fastapi import HTTPException
 
+from ..ui_error import UiError
 from .epub_chapter_service import CHAPTER_SCHEMA_VERSION
 from .reader_dom_anchor_service import (
     build_segments_by_path_block_index,
@@ -88,7 +89,7 @@ def build_viewer_payload_candidate(
         raise HTTPException(status_code=409, detail="Unsupported document model schema")
 
     if document_model.get("chapter_schema_version") != CHAPTER_SCHEMA_VERSION:
-        raise HTTPException(status_code=409, detail="챕터 구조가 구버전입니다. 프로젝트 탭에서 세그먼트 구조 재구성을 실행하세요.")
+        raise UiError(409, "챕터 구조가 구버전입니다. 프로젝트 탭에서 세그먼트 구조 재구성을 실행하세요.", "library.oldChapters")
 
     chapters = [
         {
@@ -203,7 +204,7 @@ def _load_canonical_viewer_inputs(
     paths = get_book_paths(book_id)
     epub_path = paths.epub
     if not epub_path.exists():
-        raise HTTPException(status_code=404, detail=f"EPUB not found: {epub_path}")
+        raise UiError(404, f"EPUB not found: {epub_path}", "errors.epubMissing", epub_path)
 
     ensure_epub_contents(paths)
     document_model = snapshot["document_model"]

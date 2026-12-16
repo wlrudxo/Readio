@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from "../../i18n";
 import { BookOpenText, LoaderCircle, PanelLeft, PanelRight } from "lucide-vue-next";
 import ViewerScrollSurface from "./ViewerScrollSurface.vue";
 import type { TtsSegmentViewItem } from "./ViewerWorkspaceProduction.types";
@@ -56,7 +57,7 @@ const emit = defineEmits<{
       v-if="!leftSidebarOpen && !errorMessage && !loading && hasContent && sections.length > 0"
       type="button"
       class="absolute left-3 top-3 z-30 flex h-9 w-9 items-center justify-center rounded-full border border-border/60 bg-card/90 text-muted-foreground shadow-sm backdrop-blur transition-colors hover:bg-card hover:text-foreground"
-      title="목차 열기"
+      :title="t('documentPane.openContents')"
       @click="emit('open-left')"
     >
       <PanelLeft :size="16" />
@@ -66,7 +67,7 @@ const emit = defineEmits<{
       v-if="!rightSidebarOpen && !errorMessage && !loading && hasContent && sections.length > 0"
       type="button"
       class="absolute right-3 top-3 z-30 flex h-9 w-9 items-center justify-center rounded-full border border-border/60 bg-card/90 text-muted-foreground shadow-sm backdrop-blur transition-colors hover:bg-card hover:text-foreground"
-      title="뷰어 패널 열기"
+      :title="t('documentPane.openReaderPanel')"
       @click="emit('open-right')"
     >
       <PanelRight :size="16" />
@@ -84,7 +85,7 @@ const emit = defineEmits<{
       class="flex h-full flex-col items-center justify-center gap-3 px-6 text-center"
     >
       <LoaderCircle class="animate-spin text-faint-foreground" :size="28" />
-      <p class="text-sm text-faint-foreground">로딩 중...</p>
+      <p class="text-sm text-faint-foreground">{{ t("documentPane.loading") }}</p>
     </div>
 
     <div
@@ -92,7 +93,7 @@ const emit = defineEmits<{
       class="flex h-full flex-col items-center justify-center gap-3 px-6 text-center"
     >
       <BookOpenText :size="40" class="text-faint-foreground" />
-      <p class="text-sm text-faint-foreground">라이브러리에서 EPUB를 선택하면 본문이 표시됩니다.</p>
+      <p class="text-sm text-faint-foreground">{{ t("documentPane.selectAnEPUBInTheLibrary") }}</p>
     </div>
 
     <ViewerScrollSurface

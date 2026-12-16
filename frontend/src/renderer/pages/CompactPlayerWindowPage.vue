@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { t } from "../i18n";
+import { watchEffect, computed, onBeforeUnmount, onMounted, ref } from "vue";
 import {
   Bookmark,
   Gauge,
@@ -20,23 +21,23 @@ import { invokeElectron, onElectron, sendElectron } from "../lib/electronBridge"
 import type { PlaybackPanelViewModel } from "../types/playback";
 
 const snapshot = ref<PlaybackPanelViewModel>({
-  bookTitle: "Player",
+  bookTitle: t("app.miniPlayer"),
   bookAuthor: null,
   coverUrl: null,
   viewerFontFamily: "",
-  playbackModeLabel: "문장 재생",
-  segmentLabel: "세그먼트 -",
-  progressLabel: "챕터 - · 전체 -",
-  chapterLabel: "본문",
-  currentText: "재생할 문장을 선택하세요.",
+  playbackModeLabel: t("compactPlayerWindow.sentencePlayback"),
+  segmentLabel: t("compactPlayerWindow.segment"),
+  progressLabel: t("compactPlayerWindow.chapterBook"),
+  chapterLabel: t("packageExport.text"),
+  currentText: t("compactPlayerWindow.selectASentenceToPlay"),
   currentSegmentNo: null,
   currentSegmentUid: null,
   subtitleText: "",
   previousText: "",
   nextText: "",
-  speakerLabel: "Narration",
-  chapterTitle: "본문",
-  topLine: "세그먼트 - · 챕터 - · 전체 -",
+  speakerLabel: t("playback.narration"),
+  chapterTitle: t("packageExport.text"),
+  topLine: t("compactPlayerWindow.segmentChapterBook"),
   timeLabel: "0:00 / 0:00",
   progressRatio: 0,
   isPlaying: false,
@@ -91,13 +92,13 @@ const sentenceFontStyle = computed(() => {
 const openPanel = ref<"speed" | "sleep" | "volume" | null>(null);
 const playbackRates = [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.8, 2];
 const sleepOptions = [
-  { value: "15", label: "15분" }, { value: "30", label: "30분" }, { value: "45", label: "45분" },
-  { value: "60", label: "60분" }, { value: "chapter", label: "현재 챕터 끝" },
+  { value: "15", get label() { return t("sidebarPlayer.minutes15"); } }, { value: "30", get label() { return t("sidebarPlayer.minutes30"); } }, { value: "45", get label() { return t("sidebarPlayer.minutes45"); } },
+  { value: "60", get label() { return t("sidebarPlayer.minutes60"); } }, { value: "chapter", get label() { return t("sidebarPlayer.chapterEnd"); } },
 ];
 const sleepStatus = computed(() => {
-  if (snapshot.value.sleepChoice === "chapter") return "현재 챕터 끝에서 정지";
-  if (snapshot.value.sleepRemainingSec > 0) return `${Math.ceil(snapshot.value.sleepRemainingSec / 60)}분 뒤 정지`;
-  return "꺼짐";
+  if (snapshot.value.sleepChoice === "chapter") return t("sidebarPlayer.stopAtChapterEnd");
+  if (snapshot.value.sleepRemainingSec > 0) return t("sidebarPlayer.timerMinutes", Math.ceil(snapshot.value.sleepRemainingSec / 60));
+  return t("sidebarPlayer.off");
 });
 
 /** `m:ss`, or `h:mm:ss` from an hour, like Readio. */
@@ -190,6 +191,7 @@ onBeforeUnmount(() => {
   stopClockLoop();
   stopSnapshotListener();
 });
+watchEffect(() => { document.title = t("app.miniPlayer"); });
 </script>
 
 <template>
@@ -199,21 +201,21 @@ onBeforeUnmount(() => {
         <p class="truncate text-[14px] font-bold leading-tight text-foreground">{{ snapshot.bookTitle }}</p>
         <p class="mt-0.5 truncate text-[11px] text-muted-foreground">{{ snapshot.chapterLabel }}</p>
       </div>
-      <span class="speaker-pill" title="화자">{{ snapshot.speakerLabel }}</span>
+      <span class="speaker-pill" :title="t('segmentsSection.speaker')">{{ snapshot.speakerLabel }}</span>
       <div class="flex items-center gap-0.5">
         <button
           type="button"
           class="window-button"
           :class="{ active: alwaysOnTop }"
-          title="항상 위"
+          :title="t('compactPlayerWindow.alwaysOnTop')"
           @click="toggleAlwaysOnTop"
         >
           <Pin :size="13" />
         </button>
-        <button type="button" class="window-button" title="최소화" @click="minimizeWindow">
+        <button type="button" class="window-button" :title="t('compactPlayerWindow.minimize')" @click="minimizeWindow">
           <Minus :size="13" />
         </button>
-        <button type="button" class="window-button" title="닫기" @click="closeWindow">
+        <button type="button" class="window-button" :title="t('libraryMetadataDialog.close')" @click="closeWindow">
           <X :size="13" />
         </button>
       </div>
@@ -224,7 +226,7 @@ onBeforeUnmount(() => {
         type="button"
         class="transcript-line neighbor"
         :disabled="!snapshot.previousText"
-        title="이전 세그먼트로 이동"
+        :title="t('compactPlayerWindow.previousSegment')"
         @click="sendCommand('select-previous-text')"
       >
         <p class="line-clamp-2">{{ snapshot.previousText }}</p>
@@ -236,7 +238,7 @@ onBeforeUnmount(() => {
         type="button"
         class="transcript-line neighbor"
         :disabled="!snapshot.nextText"
-        title="다음 세그먼트로 이동"
+        :title="t('compactPlayerWindow.nextSegment')"
         @click="sendCommand('select-next-text')"
       >
         <p class="line-clamp-2">{{ snapshot.nextText }}</p>
@@ -246,7 +248,7 @@ onBeforeUnmount(() => {
     <section class="player-panel">
       <div class="panel-divider" />
       <input
-        aria-label="재생 위치"
+        :aria-label="t('sidebarPlayer.playbackPosition')"
         class="compact-range"
         type="range"
         min="0"
@@ -258,14 +260,14 @@ onBeforeUnmount(() => {
       >
       <div class="time-row">
         <span>{{ chapterTimeLabel }} / {{ chapterDurationLabel }}</span>
-        <span title="책 전체 남은 시간(배속 반영)">-{{ snapshot.bookRemainingLabel }}</span>
+        <span :title="t('sidebarPlayer.timeLeftInBookAtCurrent')">-{{ snapshot.bookRemainingLabel }}</span>
       </div>
 
       <div class="control-row">
-        <button type="button" class="transport-button" title="이전 문장" @click="sendCommand('previous')">
+        <button type="button" class="transport-button" :title="t('sidebarPlayer.previousSentence')" @click="sendCommand('previous')">
           <SkipBack :size="22" />
         </button>
-        <button type="button" class="transport-button skip-button" title="10초 뒤로" @click="sendCommand('seek-back')">
+        <button type="button" class="transport-button skip-button" :title="t('sidebarPlayer.back10S')" @click="sendCommand('seek-back')">
           <RotateCcw :size="34" :stroke-width="1.75" />
           <span class="skip-label">10</span>
         </button>
@@ -273,17 +275,17 @@ onBeforeUnmount(() => {
           type="button"
           class="play-button"
           :disabled="snapshot.isLoading || !snapshot.canPlay || snapshot.durationSec <= 0"
-          :aria-label="snapshot.isPlaying ? '일시정지' : '재생'"
+          :aria-label="snapshot.isPlaying ? t('sidebarPlayer.pause') : t('sidebarPlayer.play')"
           @click="sendCommand('toggle')"
         >
           <Pause v-if="snapshot.isPlaying" :size="26" fill="currentColor" />
           <Play v-else :size="26" fill="currentColor" class="ml-0.5" />
         </button>
-        <button type="button" class="transport-button skip-button" title="10초 앞으로" @click="sendCommand('seek-forward')">
+        <button type="button" class="transport-button skip-button" :title="t('sidebarPlayer.forward10S')" @click="sendCommand('seek-forward')">
           <RotateCw :size="34" :stroke-width="1.75" />
           <span class="skip-label">10</span>
         </button>
-        <button type="button" class="transport-button" title="다음 문장" @click="sendCommand('next')">
+        <button type="button" class="transport-button" :title="t('sidebarPlayer.nextSentence')" @click="sendCommand('next')">
           <SkipForward :size="22" />
         </button>
       </div>
@@ -292,7 +294,7 @@ onBeforeUnmount(() => {
         <div v-if="openPanel" class="fixed inset-0 z-10" @click="openPanel = null" />
         <div v-if="openPanel" class="action-panel">
           <template v-if="openPanel === 'speed'">
-            <p class="mb-2 text-xs font-semibold text-soft-foreground">재생 속도</p>
+            <p class="mb-2 text-xs font-semibold text-soft-foreground">{{ t("sidebarPlayer.playbackSpeed") }}</p>
             <div class="flex flex-wrap gap-1.5">
               <button
                 v-for="rate in playbackRates"
@@ -307,7 +309,7 @@ onBeforeUnmount(() => {
             </div>
           </template>
           <template v-else-if="openPanel === 'sleep'">
-            <p class="text-xs font-semibold text-soft-foreground">취침 타이머</p>
+            <p class="text-xs font-semibold text-soft-foreground">{{ t("sidebarPlayer.sleepTimer") }}</p>
             <p class="mb-2 text-[11px]" :class="snapshot.sleepChoice === 'off' ? 'text-faint-foreground' : 'text-primary'">{{ sleepStatus }}</p>
             <div class="flex flex-wrap gap-1.5">
               <button v-for="option in sleepOptions" :key="option.value" type="button" class="player-chip" @click="chooseSleep(option.value)">
@@ -315,13 +317,13 @@ onBeforeUnmount(() => {
               </button>
             </div>
             <button v-if="snapshot.sleepChoice !== 'off'" type="button" class="mt-2 w-full rounded-lg border border-border/70 py-1.5 text-xs text-soft-foreground hover:bg-muted/60" @click="chooseSleep('off')">
-              타이머 끄기
+              {{ t("sidebarPlayer.cancelTimer") }}
             </button>
           </template>
           <template v-else>
-            <p class="mb-2 text-xs font-semibold text-soft-foreground">음량 · {{ Math.round(snapshot.volume * 100) }}%</p>
+            <p class="mb-2 text-xs font-semibold text-soft-foreground">{{ t("sidebarPlayer.volumePercent", Math.round(snapshot.volume * 100)) }}</p>
             <input
-              aria-label="음량"
+              :aria-label="t('sidebarPlayer.volume')"
               class="compact-range"
               type="range"
               min="0"
@@ -334,7 +336,7 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="action-row">
-          <button type="button" class="player-action" :class="{ active: openPanel === 'speed' }" title="재생 속도" @click="togglePanel('speed')">
+          <button type="button" class="player-action" :class="{ active: openPanel === 'speed' }" :title="t('sidebarPlayer.playbackSpeed')" @click="togglePanel('speed')">
             <Gauge :size="20" />
             <span class="tabular-nums">{{ playbackRateLabel }}</span>
           </button>
@@ -342,26 +344,26 @@ onBeforeUnmount(() => {
             type="button"
             class="player-action"
             :class="{ active: openPanel === 'sleep' || snapshot.sleepChoice !== 'off' }"
-            :title="`취침 타이머 · ${sleepStatus}`"
+            :title="t('sidebarPlayer.sleepStatus', sleepStatus)"
             @click="togglePanel('sleep')"
           >
             <Moon :size="20" />
-            <span v-if="snapshot.sleepRemainingSec > 0" class="tabular-nums">{{ Math.ceil(snapshot.sleepRemainingSec / 60) }}분</span>
+            <span v-if="snapshot.sleepRemainingSec > 0" class="tabular-nums">{{ t("sidebarPlayer.minutes", Math.ceil(snapshot.sleepRemainingSec / 60)) }}</span>
           </button>
           <button
             type="button"
             class="player-action"
             :class="{ active: snapshot.isBookmarked }"
             :disabled="!snapshot.canBookmark || snapshot.bookmarkLoading"
-            :title="snapshot.isBookmarked ? '북마크 해제' : '북마크'"
+            :title="snapshot.isBookmarked ? t('sidebarPlayer.removeBookmark') : t('sidebarPlayer.bookmark')"
             @click="sendCommand('toggle-bookmark')"
           >
             <Bookmark :size="20" :fill="snapshot.isBookmarked ? 'currentColor' : 'none'" />
           </button>
-          <button type="button" class="player-action" :class="{ active: openPanel === 'volume' }" title="음량" @click="togglePanel('volume')">
+          <button type="button" class="player-action" :class="{ active: openPanel === 'volume' }" :title="t('sidebarPlayer.volume')" @click="togglePanel('volume')">
             <Volume2 :size="20" />
           </button>
-          <button type="button" class="player-action" title="재생 방식 전환" @click="sendCommand('toggle-mode')">
+          <button type="button" class="player-action" :title="t('compactPlayerWindow.switchPlaybackMode')" @click="sendCommand('toggle-mode')">
             <Headphones :size="20" />
             <span>{{ snapshot.playbackModeLabel }}</span>
           </button>
@@ -578,7 +580,7 @@ onBeforeUnmount(() => {
 
 .action-row {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(6.5rem, max-content);
   gap: 0.25rem;
   margin-top: 0.3rem;
 }

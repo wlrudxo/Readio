@@ -86,7 +86,7 @@ class CloudLibraryFlowTest {
         fun back() { compose.waitForIdle(); device.pressBack(); compose.waitForIdle() }
         compose.setContent { ReadioTheme { BooksApp(vm) } }
         compose.waitUntil(10_000) { cloud.catalog.value.size == 3 }
-        compose.onAllNodesWithText("클라우드", substring = true).assertCountEquals(3)
+        compose.onAllNodesWithText(app.getString(R.string.cloud), substring = true).assertCountEquals(3)
         compose.onNodeWithText(ids[0]).performScrollTo().performClick()
         compose.waitUntil(15_000) { library.books.value.any { it.id == ids[0] } && vm.busy.value == null }
         compose.waitUntil(5_000) { compose.onAllNodesWithText("문장 1", substring = true).fetchSemanticsNodes().isNotEmpty() }

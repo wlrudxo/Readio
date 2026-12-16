@@ -1,3 +1,4 @@
+import { t, type UiMessage } from "../i18n";
 import { defineStore } from "pinia";
 import { nextTick, ref, shallowReactive, shallowRef } from "vue";
 
@@ -23,6 +24,7 @@ export type LibraryBookItem = {
     position_percent: number | null;
     position_segment_no: number | null;
     position_message: string | null;
+    position_ui?: UiMessage;
   };
   listening?: {
     percent: number | null;
@@ -137,7 +139,7 @@ export const useLibraryStore = defineStore("library", () => {
         }
         try {
           const result = await fetchJson<Record<string, Pick<LibraryBookItem, "studio_progress" | "status" | "library" | "progress_error">>>(
-            "/books/studio-progress", post(batch), "제작 진행률 조회 실패",
+            "/books/studio-progress", post(batch), t("library.productionProgressUnavailable"),
           );
           if (signal.aborted) return;
           for (const id of batch) {
@@ -179,10 +181,10 @@ export const useLibraryStore = defineStore("library", () => {
         try {
           const [catalog, folders] = await Promise.all([
             fetchJson<{ items: LibraryBookItem[]; remaining: string[] }>(
-              `/books?section=${section}`, { signal }, "서재 조회 실패",
+              `/books?section=${section}`, { signal }, t("library.libraryLookupFailed"),
             ),
             fetchJson<{ sections: Record<LibraryLayoutSection, LibraryLayout> }>(
-              "/library/folders", { signal }, "서재 폴더 조회 실패",
+              "/library/folders", { signal }, t("library.folderLookupFailed"),
             ),
           ]);
           if (signal.aborted) return;
@@ -192,7 +194,7 @@ export const useLibraryStore = defineStore("library", () => {
           append(catalog.items);
           for (let i = 0; i < catalog.remaining.length; i += 256) {
             const page = await fetchJson<{ items: LibraryBookItem[] }>(
-              `/books/catalog/${section}`, post(catalog.remaining.slice(i, i + 256)), "서재 조회 실패",
+              `/books/catalog/${section}`, post(catalog.remaining.slice(i, i + 256)), t("library.libraryLookupFailed"),
             );
             if (signal.aborted) return;
             append(page.items);
@@ -224,7 +226,7 @@ export const useLibraryStore = defineStore("library", () => {
         method,
         ...(body === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
       },
-      "폴더 변경에 실패했습니다.",
+      t("library.couldNotUpdateFolder"),
     );
     layouts.value = { ...layouts.value, [section]: layout };
   }

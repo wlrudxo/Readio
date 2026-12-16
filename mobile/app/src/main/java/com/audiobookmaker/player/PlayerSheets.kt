@@ -1,5 +1,7 @@
 package com.audiobookmaker.player
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -33,7 +35,7 @@ private fun SheetHeader(title: String, closeLabel: String, dismiss: () -> Unit) 
 internal fun SpeedSheet(current: Float, choose: (Float) -> Unit, dismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = dismiss) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp).testTag("speed-sheet")) {
-            SheetHeader("재생 속도", "재생 속도 닫기", dismiss)
+            SheetHeader(stringResource(R.string.speed_title), stringResource(R.string.speed_close), dismiss)
             FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 playbackSpeeds.forEach { speed ->
@@ -52,22 +54,22 @@ internal fun SleepSheet(state: PlaybackSnapshot, choose: (Int) -> Unit, dismiss:
     ModalBottomSheet(onDismissRequest = dismiss) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp).imePadding().testTag("sleep-sheet"),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SheetHeader("취침 타이머", "취침 타이머 닫기", dismiss)
-            Text(state.sleepRemainingMs?.let { "${formatTime(((it + 999) / 1000) * 1000)} 뒤 정지" }
-                ?: if (state.sleepAtChapterEnd) "현재 챕터 끝에서 정지" else "꺼짐",
+            SheetHeader(stringResource(R.string.sleep_title), stringResource(R.string.sleep_close), dismiss)
+            Text(state.sleepRemainingMs?.let { stringResource(R.string.sleep_remaining, formatTime(((it + 999) / 1000) * 1000)) }
+                ?: if (state.sleepAtChapterEnd) stringResource(R.string.sleep_end) else stringResource(R.string.off),
                 color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(15, 30, 45, 60).forEach { minutes ->
-                    AssistChip(onClick = { choose(minutes); dismiss() }, label = { Text("${minutes}분") })
+                    AssistChip(onClick = { choose(minutes); dismiss() }, label = { Text(stringResource(R.string.minutes, minutes)) })
                 }
-                AssistChip(onClick = { choose(-1); dismiss() }, label = { Text("현재 챕터 끝") })
+                AssistChip(onClick = { choose(-1); dismiss() }, label = { Text(stringResource(R.string.current_end)) })
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(customMinutes, { customMinutes = it }, label = { Text("직접 입력 (1~180분)") }, singleLine = true,
+                OutlinedTextField(customMinutes, { customMinutes = it }, label = { Text(stringResource(R.string.sleep_custom)) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f).testTag("custom-sleep-minutes"))
-                TextButton(enabled = customMinutes.toIntOrNull() in 1..180, onClick = { choose(customMinutes.toInt()); dismiss() }) { Text("시작") }
+                TextButton(enabled = customMinutes.toIntOrNull() in 1..180, onClick = { choose(customMinutes.toInt()); dismiss() }) { Text(stringResource(R.string.start)) }
             }
-            if (active) OutlinedButton(onClick = { choose(0); dismiss() }, modifier = Modifier.fillMaxWidth()) { Text("타이머 끄기") }
+            if (active) OutlinedButton(onClick = { choose(0); dismiss() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.sleep_off)) }
         }
     }
 }
@@ -80,8 +82,8 @@ internal fun ChapterSheet(book: Book, currentId: String?, currentLabel: String, 
     val listState = rememberLazyListState((currentIndex - 2).coerceAtLeast(0))
     ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
-            SheetHeader("목차", "목차 닫기", dismiss)
-            Text("${book.chapters.size}개 챕터 · " + (if (book.hasAudio) formatTime(book.durationMs) else "${book.characterCount}자"), color = MaterialTheme.colorScheme.onSurfaceVariant,
+            SheetHeader(stringResource(R.string.contents), stringResource(R.string.contents_close), dismiss)
+            Text(book.summary(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 8.dp))
             LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).testTag("chapter-sheet"), state = listState,
                 contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -98,11 +100,20 @@ internal fun ChapterSheet(book: Book, currentId: String?, currentLabel: String, 
                                         else MaterialTheme.colorScheme.onSurface)
                                 if (current) Text(currentLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                             }
-                            Text(if (chapter.audio != null) formatTime(chapter.durationMs) else "읽기", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 8.dp))
+                            Text(if (chapter.audio != null) formatTime(chapter.durationMs) else stringResource(R.string.read), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 8.dp))
                         }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+internal fun Book.summary(separator: String): String {
+    val count = pluralStringResource(R.plurals.chapter_count, chapters.size, chapters.size)
+    val length = if (hasAudio) formatTime(durationMs) else characterCount.let {
+        pluralStringResource(R.plurals.character_count, it, it)
+    }
+    return count + separator + length
 }

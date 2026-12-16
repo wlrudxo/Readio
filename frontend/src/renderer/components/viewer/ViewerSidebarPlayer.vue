@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from "../../i18n";
 import { hasElectron } from "../../lib/electronBridge";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
@@ -71,9 +72,9 @@ onBeforeUnmount(() => {
 });
 
 const playbackModeLabel = computed(() => {
-  if (effectivePlaybackMode.value === "repeat") return continuousMode.value ? "현재 챕터 반복" : "현재 문장 반복";
-  if (effectivePlaybackMode.value === "single") return continuousMode.value ? "현재 챕터만 재생" : "현재 문장만 재생";
-  return "다음 재생";
+  if (effectivePlaybackMode.value === "repeat") return continuousMode.value ? t("sidebarPlayer.repeatChapter") : t("sidebarPlayer.repeatSentence");
+  if (effectivePlaybackMode.value === "single") return continuousMode.value ? t("sidebarPlayer.playCurrentChapterOnly") : t("sidebarPlayer.playCurrentSentenceOnly");
+  return t("sidebarPlayer.playNext");
 });
 const displayAudioError = computed(() => effectiveAudioLoadError.value || playbackRestoreError.value);
 
@@ -102,13 +103,13 @@ const canPlaySelectedSegment = canPlay;
 const openPanel = ref<"speed" | "sleep" | "volume" | null>(null);
 const playbackRates = [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.8, 2];
 const sleepOptions = [
-  { value: "15", label: "15분" }, { value: "30", label: "30분" }, { value: "45", label: "45분" },
-  { value: "60", label: "60분" }, { value: "chapter", label: "현재 챕터 끝" },
+  { value: "15", get label() { return t("sidebarPlayer.minutes15"); } }, { value: "30", get label() { return t("sidebarPlayer.minutes30"); } }, { value: "45", get label() { return t("sidebarPlayer.minutes45"); } },
+  { value: "60", get label() { return t("sidebarPlayer.minutes60"); } }, { value: "chapter", get label() { return t("sidebarPlayer.chapterEnd"); } },
 ];
 const sleepStatus = computed(() => {
-  if (sleepChoice.value === "chapter") return "현재 챕터 끝에서 정지";
-  if (sleepRemainingSec.value > 0) return `${Math.ceil(sleepRemainingSec.value / 60)}분 뒤 정지`;
-  return "꺼짐";
+  if (sleepChoice.value === "chapter") return t("sidebarPlayer.stopAtChapterEnd");
+  if (sleepRemainingSec.value > 0) return t("sidebarPlayer.timerMinutes", Math.ceil(sleepRemainingSec.value / 60));
+  return t("sidebarPlayer.off");
 });
 
 function togglePanel(panel: "speed" | "sleep" | "volume") {
@@ -213,14 +214,14 @@ watch(
         v-if="showEmptySelectionState"
         class="rounded-xl border border-dashed border-border/70 bg-card/80 px-3 py-7 text-center text-sm text-faint-foreground"
       >
-        세그먼트를 선택하면 재생할 수 있습니다.
+        {{ t("sidebarPlayer.selectASegmentToPlay") }}
       </div>
 
       <div
         v-else-if="continuousMode && !hasContinuousMedia"
         class="rounded-xl border border-dashed border-border/70 bg-card/80 px-3 py-7 text-center text-sm text-faint-foreground"
       >
-        연속 재생 가능한 구간이 없습니다.
+        {{ t("sidebarPlayer.noContinuousAudioAvailable") }}
       </div>
 
       <div
@@ -233,14 +234,14 @@ watch(
               <p class="truncate text-sm font-bold text-foreground">{{ bookTitle || bookId }}</p>
               <p class="truncate text-[12px] text-muted-foreground">{{ playbackPosition.chapterTitle }}</p>
             </div>
-            <span class="max-w-[6.5rem] shrink-0 truncate rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary" title="화자">
+            <span class="max-w-[6.5rem] shrink-0 truncate rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary" :title="t('segmentsSection.speaker')">
               {{ currentSpeakerLabel }}
             </span>
           </div>
 
           <div>
             <input
-              aria-label="재생 위치"
+              :aria-label="t('sidebarPlayer.playbackPosition')"
               class="player-range w-full"
               type="range"
               min="0"
@@ -252,33 +253,33 @@ watch(
             >
             <div class="flex justify-between text-[11px] tabular-nums text-muted-foreground">
               <span>{{ chapterElapsedLabel }} / {{ chapterDurationLabel }}</span>
-              <span title="책 전체 남은 시간(배속 반영)">-{{ bookRemainingLabel }}</span>
+              <span :title="t('sidebarPlayer.timeLeftInBookAtCurrent')">-{{ bookRemainingLabel }}</span>
             </div>
           </div>
 
           <div class="flex items-center justify-center gap-2">
-            <button type="button" class="player-control" :disabled="!previousSegment" title="이전 문장" @click="selectPreviousSegment">
+            <button type="button" class="player-control" :disabled="!previousSegment" :title="t('sidebarPlayer.previousSentence')" @click="selectPreviousSegment">
               <SkipBack :size="19" />
             </button>
-            <button type="button" class="player-control player-skip-control" title="10초 뒤로" @click="seekBySeconds(-10)">
+            <button type="button" class="player-control player-skip-control" :title="t('sidebarPlayer.back10S')" @click="seekBySeconds(-10)">
               <RotateCcw :size="24" />
               <span class="player-skip-label">10</span>
             </button>
             <button
               type="button"
               class="player-control player-control-primary"
-              :aria-label="effectiveIsPlaying ? '일시정지' : '재생'"
+              :aria-label="effectiveIsPlaying ? t('sidebarPlayer.pause') : t('sidebarPlayer.play')"
               :disabled="effectiveIsLoading || !canPlay"
               @click="handlePlayToggle"
             >
               <Pause v-if="effectiveIsPlaying" :size="19" />
               <Play v-else :size="19" class="ml-0.5" />
             </button>
-            <button type="button" class="player-control player-skip-control" title="10초 앞으로" @click="seekBySeconds(10)">
+            <button type="button" class="player-control player-skip-control" :title="t('sidebarPlayer.forward10S')" @click="seekBySeconds(10)">
               <RotateCw :size="24" />
               <span class="player-skip-label">10</span>
             </button>
-            <button type="button" class="player-control" :disabled="!nextSegment" title="다음 문장" @click="selectNextSegment">
+            <button type="button" class="player-control" :disabled="!nextSegment" :title="t('sidebarPlayer.nextSentence')" @click="selectNextSegment">
               <SkipForward :size="19" />
             </button>
           </div>
@@ -290,7 +291,7 @@ watch(
               class="absolute bottom-full left-0 right-0 z-20 mb-2 rounded-xl border border-border/70 bg-card p-3 shadow-xl"
             >
               <template v-if="openPanel === 'speed'">
-                <p class="mb-2 text-xs font-semibold text-soft-foreground">재생 속도</p>
+                <p class="mb-2 text-xs font-semibold text-soft-foreground">{{ t("sidebarPlayer.playbackSpeed") }}</p>
                 <div class="flex flex-wrap gap-1.5">
                   <button
                     v-for="rate in playbackRates"
@@ -305,7 +306,7 @@ watch(
                 </div>
               </template>
               <template v-else-if="openPanel === 'sleep'">
-                <p class="text-xs font-semibold text-soft-foreground">취침 타이머</p>
+                <p class="text-xs font-semibold text-soft-foreground">{{ t("sidebarPlayer.sleepTimer") }}</p>
                 <p class="mb-2 text-[11px]" :class="sleepChoice === 'off' ? 'text-faint-foreground' : 'text-primary'">{{ sleepStatus }}</p>
                 <div class="flex flex-wrap gap-1.5">
                   <button v-for="option in sleepOptions" :key="option.value" type="button" class="player-chip" @click="chooseSleep(option.value)">
@@ -313,13 +314,13 @@ watch(
                   </button>
                 </div>
                 <button v-if="sleepChoice !== 'off'" type="button" class="mt-2 w-full rounded-lg border border-border/70 py-1.5 text-xs text-soft-foreground hover:bg-muted/60" @click="chooseSleep('off')">
-                  타이머 끄기
+                  {{ t("sidebarPlayer.cancelTimer") }}
                 </button>
               </template>
               <template v-else>
-                <p class="mb-2 text-xs font-semibold text-soft-foreground">음량 · {{ Math.round(effectiveVolume * 100) }}%</p>
+                <p class="mb-2 text-xs font-semibold text-soft-foreground">{{ t("sidebarPlayer.volumePercent", Math.round(effectiveVolume * 100)) }}</p>
                 <input
-                  aria-label="음량"
+                  :aria-label="t('sidebarPlayer.volume')"
                   class="player-range player-volume-range w-full"
                   type="range"
                   min="0"
@@ -332,7 +333,7 @@ watch(
             </div>
 
             <div class="flex items-center justify-between">
-              <button type="button" class="player-action" :class="{ 'player-action-active': openPanel === 'speed' }" title="재생 속도" @click="togglePanel('speed')">
+              <button type="button" class="player-action" :class="{ 'player-action-active': openPanel === 'speed' }" :title="t('sidebarPlayer.playbackSpeed')" @click="togglePanel('speed')">
                 <Gauge :size="17" />
                 <span class="text-[11px] font-semibold tabular-nums">{{ effectivePlaybackRate.toFixed(1) }}×</span>
               </button>
@@ -340,32 +341,32 @@ watch(
                 type="button"
                 class="player-action"
                 :class="{ 'player-action-active': openPanel === 'sleep' || sleepChoice !== 'off' }"
-                :title="`취침 타이머 · ${sleepStatus}`"
+                :title="t('sidebarPlayer.sleepStatus', sleepStatus)"
                 @click="togglePanel('sleep')"
               >
                 <Moon :size="17" />
-                <span v-if="sleepRemainingSec > 0" class="text-[11px] tabular-nums">{{ Math.ceil(sleepRemainingSec / 60) }}분</span>
+                <span v-if="sleepRemainingSec > 0" class="text-[11px] tabular-nums">{{ t("sidebarPlayer.minutes", Math.ceil(sleepRemainingSec / 60)) }}</span>
               </button>
               <button
                 type="button"
                 class="player-action"
                 :class="{ 'player-action-active': compactSnapshot.isBookmarked }"
                 :disabled="!compactSnapshot.canBookmark || compactSnapshot.bookmarkLoading"
-                :title="compactSnapshot.isBookmarked ? '북마크 해제' : '북마크'"
+                :title="compactSnapshot.isBookmarked ? t('sidebarPlayer.removeBookmark') : t('sidebarPlayer.bookmark')"
                 @click="playback.handleCompactCommand('toggle-bookmark')"
               >
                 <Bookmark :size="17" :fill="compactSnapshot.isBookmarked ? 'currentColor' : 'none'" />
               </button>
-              <button type="button" class="player-action" :class="{ 'player-action-active': openPanel === 'volume' }" title="음량" @click="togglePanel('volume')">
+              <button type="button" class="player-action" :class="{ 'player-action-active': openPanel === 'volume' }" :title="t('sidebarPlayer.volume')" @click="togglePanel('volume')">
                 <Volume2 :size="17" />
               </button>
               <button
                 type="button"
                 class="player-action"
-                :title="continuousMode ? '세그먼트 재생으로 전환' : '연속 재생으로 전환'"
+                :title="continuousMode ? t('sidebarPlayer.switchToSegmentPlayback') : t('sidebarPlayer.switchToContinuousPlayback')"
                 @click="togglePlayerMode"
               >
-                <span class="text-[11px] font-bold">{{ continuousMode ? "연속" : "세그먼트" }}</span>
+                <span class="text-[11px] font-bold">{{ continuousMode ? t("sidebarPlayer.continuous") : t("libraryMetadataDialog.segments") }}</span>
               </button>
               <button
                 type="button"
@@ -383,8 +384,8 @@ watch(
                 v-if="hasElectron"
                 type="button"
                 class="player-action"
-                title="미니 플레이어"
-                @mouseenter="showTooltip($event, '미니 플레이어')"
+                :title="t('app.miniPlayer')"
+                @mouseenter="showTooltip($event, t('app.miniPlayer'))"
                 @mouseleave="hideTooltip"
                 @click="openCompactWindow"
               >
@@ -406,7 +407,7 @@ watch(
         v-else
         class="rounded-xl border border-border/60 bg-card/80 px-3 py-5 text-center text-sm text-faint-foreground"
       >
-        아직 생성된 오디오가 없습니다.
+        {{ t("sidebarPlayer.noAudioGeneratedYet") }}
       </div>
     </div>
   </section>

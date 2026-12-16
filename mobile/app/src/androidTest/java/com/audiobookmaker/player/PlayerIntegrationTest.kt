@@ -52,12 +52,12 @@ class PlayerIntegrationTest {
         assertEquals(1, first.packageVersion)
         compose.onNodeWithText(first.title).performScrollTo().performClick()
         compose.waitUntil(5_000) { library.books.value.single { it.id == first.id }.opened }
-        compose.onNodeWithText("본문 읽기").performClick()
+        compose.onNodeWithText(context.getString(R.string.read_text)).performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithText("문장 1", substring = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("문장 1", substring = true).assertIsDisplayed()
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         device.pressBack()
-        compose.onNodeWithText("듣기 시작").performClick()
+        compose.onNodeWithText(context.getString(R.string.listen_start)).performClick()
         compose.waitUntil(15_000) { PlaybackState.snapshot.value.isPlaying }
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("active-script").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("active-script").assertTextEquals("문장 1")
@@ -88,35 +88,35 @@ class PlayerIntegrationTest {
         assertEquals(25_000L, PlaybackState.snapshot.value.positionMs)
         assertFalse(PlaybackState.snapshot.value.isPlaying)
         compose.onNodeWithText("문장 1").performTouchInput { longClick() }
-        compose.onNodeWithText("스크랩").performClick()
+        compose.onNodeWithText(context.getString(R.string.clips)).performClick()
         compose.onNodeWithTag("sentence-preview").assertTextEquals("문장 1")
-        compose.onNodeWithText("음성 오류").performClick()
+        compose.onNodeWithText(context.getString(R.string.clip_audio)).performClick()
         compose.onNodeWithTag("sentence-note").performTextInput("발음 재확인")
-        compose.onNodeWithText("저장", substring = false).performClick()
+        compose.onNodeWithText(context.getString(R.string.save), substring = false).performClick()
         compose.waitUntil(5_000) { library.books.value.single { it.id == first.id }.scraps.size == 1 }
         compose.onNodeWithText("문장 2").performScrollTo().performTouchInput { longClick() }
-        compose.onNodeWithText("스크랩").performClick()
+        compose.onNodeWithText(context.getString(R.string.clips)).performClick()
         compose.onNodeWithTag("sentence-preview").assertTextEquals("문장 2")
-        compose.onNodeWithText("저장", substring = false).performClick()
+        compose.onNodeWithText(context.getString(R.string.save), substring = false).performClick()
         compose.waitUntil(5_000) { library.books.value.single { it.id == first.id }.scraps.size == 2 }
-        compose.onNodeWithContentDescription("책 관리").performClick()
-        compose.onNodeWithText("스크랩").performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.manage_book)).performClick()
+        compose.onNodeWithText(context.getString(R.string.clips)).performClick()
         compose.onNodeWithTag("saved-sentences").assertIsDisplayed()
-        compose.onNodeWithContentDescription("스크랩 닫기").performClick()
-        compose.onNodeWithContentDescription("뒤로").performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.clip_close)).performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.back)).performClick()
         compose.onNode(hasText(first.title) and hasAnyAncestor(hasTestTag("shelf"))).performClick()
         compose.onNodeWithTag("playback-times").assertIsDisplayed()
-        compose.onNodeWithText("듣기 시작").assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.listen_start)).assertDoesNotExist()
         // The table of contents opens over the player instead of leaving it.
-        compose.onNodeWithContentDescription("목차").performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.contents)).performClick()
         compose.onNodeWithTag("chapter-sheet").assertIsDisplayed()
-        compose.onNodeWithContentDescription("목차 닫기").performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.contents_close)).performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("chapter-sheet").fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithTag("playback-times").assertIsDisplayed()
-        compose.onNodeWithContentDescription("책 관리").performClick()
-        compose.onNodeWithText("책 정보").performClick()
-        compose.onNodeWithText("본문 읽기").assertIsDisplayed()
-        compose.onNodeWithContentDescription("뒤로").performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.manage_book)).performClick()
+        compose.onNodeWithText(context.getString(R.string.book_info)).performClick()
+        compose.onNodeWithText(context.getString(R.string.read_text)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(context.getString(R.string.back)).performClick()
         compose.onNode(hasText(first.title) and hasAnyAncestor(hasTestTag("shelf"))).performClick()
         compose.waitForIdle()
         device.takeScreenshot(File(context.getExternalFilesDir(null), "readio-player-030.png"))
@@ -163,10 +163,10 @@ class PlayerIntegrationTest {
         assertEquals("발음 재확인", restored.scraps.first().note)
         compose.onNodeWithText(restored.title).performScrollTo().performClick()
         compose.onNodeWithTag("playback-times").assertIsDisplayed()
-        compose.onNodeWithContentDescription("재생").performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.play)).performClick()
         compose.waitUntil(15_000) { PlaybackState.snapshot.value.isPlaying }
         assertEquals(restored.chapterId, PlaybackState.snapshot.value.chapterId)
         assertTrue(PlaybackState.snapshot.value.positionMs in restored.positionMs..(restored.positionMs + 5_000))
-        compose.onNodeWithContentDescription("일시 정지").performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.pause)).performClick()
     }
 }

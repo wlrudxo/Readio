@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from "../../i18n";
 import { onBeforeUnmount, onMounted } from "vue";
 import { X } from "lucide-vue-next";
 
@@ -50,7 +51,7 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="flex size-9 items-center justify-center rounded-full border border-border/60 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-            aria-label="도움말 닫기"
+            :aria-label="t('helpDialog.closeHelp')"
             @click="emit('close')"
           >
             <X :size="16" />

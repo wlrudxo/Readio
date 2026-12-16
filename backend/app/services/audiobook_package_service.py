@@ -15,6 +15,7 @@ from typing import Any
 
 from fastapi import HTTPException
 
+from ..ui_error import UiError
 from ..utils.files import copy_if_present, replace_with_retry, write_json
 from . import listening_library_service as library
 from .audio_probe_service import probe_audio_duration_ms
@@ -131,21 +132,25 @@ def import_package(archive_path: Path) -> dict[str, Any]:
             if previous_row is not None:
                 previous = json.loads(previous_row["manifest"])
                 if version < previous["package_version"]:
-                    raise HTTPException(status_code=409, detail="An older package cannot replace the installed version")
+                    raise UiError(409, "An older package cannot replace the installed version", "errors.olderPackage")
                 if version == previous["package_version"]:
                     if manifest != previous or not _same_package_contents(staging, destination):
-                        raise HTTPException(status_code=409, detail="The same package version has different contents")
+                        raise UiError(409, "The same package version has different contents", "errors.versionConflict")
                     return {"book": library.package_book_record(previous), "updated": False}
                 old_chapters = {chapter["chapter_uid"] for chapter in previous["chapters"] if "audio_file" in chapter}
                 new_chapters = {chapter["chapter_uid"] for chapter in manifest["chapters"] if "audio_file" in chapter}
                 if not old_chapters <= new_chapters:
-                    raise HTTPException(status_code=409, detail="The new package omits installed chapters; export a cumulative package")
+                    raise UiError(
+                        409,
+                        "The new package omits installed chapters; export a cumulative package",
+                        "errors.omitted",
+                    )
             destination.parent.mkdir(parents=True, exist_ok=True)
             if destination.exists():
                 # Re-import after removing the shelf entry or recovering an
                 # interrupted DB commit. Published versions are immutable.
                 if validate_package(destination) != manifest or not _same_package_contents(staging, destination):
-                    raise HTTPException(status_code=409, detail="A different package already uses this version")
+                    raise UiError(409, "A different package already uses this version", "errors.versionTaken")
             else:
                 replace_with_retry(staging, destination)
             connection.execute(
@@ -203,21 +208,21 @@ def _export_base(book_id: str, history: dict, base_package_path: Path | None) ->
         return None, {}, []
     if not path.is_file():
         if base_package_path is not None:
-            raise HTTPException(status_code=404, detail=f"비교할 패키지가 없습니다: {path}")
+            raise UiError(404, f"비교할 패키지가 없습니다: {path}", "package.missing", path)
         return {"path": str(path), "package_version": history["version"], "available": False}, {}, [
             "직전 패키지 파일이 없어 음원을 다시 조립합니다. 파일을 옮겼다면 기존 패키지를 선택하세요.",
         ]
     with zipfile.ZipFile(path) as archive:
         manifest = json.loads(archive.read("manifest.json"))
         if manifest["schema_version"] not in (2, PACKAGE_SCHEMA_VERSION):
-            raise HTTPException(status_code=409, detail="지원하지 않는 패키지 형식입니다.")
+            raise UiError(409, "지원하지 않는 패키지 형식입니다.", "package.unsupported")
         if manifest["book_id"] != book_id:
-            raise HTTPException(status_code=409, detail="다른 책의 패키지는 갱신 기준으로 사용할 수 없습니다.")
+            raise UiError(409, "다른 책의 패키지는 갱신 기준으로 사용할 수 없습니다.", "package.otherBook")
         sources = manifest.get("export_sources", {})
         names = set(archive.namelist())
         for source in sources.values():
             if source["audio_file"] not in names:
-                raise HTTPException(status_code=409, detail=f"기준 패키지의 음원이 없습니다: {source['audio_file']}")
+                raise UiError(409, f"기준 패키지의 음원이 없습니다: {source['audio_file']}", "package.noAudio", source['audio_file'])
     base = {"path": str(path), "package_version": manifest["package_version"], "available": True,
             "chapter_uids": [chapter["chapter_uid"] for chapter in manifest["chapters"] if "audio_file" in chapter]}
     warnings = [] if sources or not base["chapter_uids"] else ["기준 패키지에 음원 비교 정보가 없어 이번에는 챕터를 다시 조립합니다."]
@@ -269,6 +274,7 @@ def _prepare_export(book_id: str, chapter_uids: list[str] | None, base_package_p
     missing = requested - {chapter["chapter_uid"] for chapter in available}
     if missing:
         raise HTTPException(status_code=409, detail={
+            "ui": {"code": "package.chapterMissing"},
             "message": "이전에 내보낸 챕터가 현재 프로젝트에 없습니다. 챕터 구조를 확인하세요.",
             "chapter_uids": sorted(missing),
         })
@@ -289,13 +295,13 @@ def _prepare_export(book_id: str, chapter_uids: list[str] | None, base_package_p
     for chapter in available:
         uid = chapter["chapter_uid"]
         included = uid in requested
-        action, reason = "text", "본문 포함 · 오디오 없음"
+        action, reason_code, reason = "text", "package.text", "본문 포함 · 오디오 없음"
         if included:
             if preserved_audio and uid in preserved_audio:
-                action, reason = "reuse", "이 PC에 WAV가 없어 직전 패키지의 음원·시간표를 보존합니다."
+                action, reason_code, reason = "reuse", "package.keep", "이 PC에 WAV가 없어 직전 패키지의 음원·시간표를 보존합니다."
                 prepared[uid] = {"preserved": preserved_audio[uid]}
             elif not chapter["export_ready"] or chapter["needs_regen_count"]:
-                action, reason = "blocked", "라벨링 또는 음성 생성이 필요합니다."
+                action, reason_code, reason = "blocked", "package.blocked", "라벨링 또는 음성 생성이 필요합니다."
             else:
                 if tts_segments is None:
                     from .timeline_service import get_timeline_uid_index
@@ -309,18 +315,19 @@ def _prepare_export(book_id: str, chapter_uids: list[str] | None, base_package_p
                 signature = _chapter_source_signature(timeline["items"], pause_settings)
                 previous = previous_sources.get(uid)
                 if previous and previous["signature"] == signature:
-                    action, reason = "reuse", "변경 없는 챕터 음원을 재사용합니다."
+                    action, reason_code, reason = "reuse", "package.reuse", "변경 없는 챕터 음원을 재사용합니다."
                 elif uid in required:
-                    action, reason = "rebuild", "변경된 음원·순서·간격 또는 없는 비교 정보로 다시 조립합니다."
+                    action, reason_code, reason = "rebuild", "package.rebuild", "변경된 음원·순서·간격 또는 없는 비교 정보로 다시 조립합니다."
                 else:
-                    action, reason = "new", "추가할 챕터의 음원을 조립합니다."
+                    action, reason_code, reason = "new", "package.new", "추가할 챕터의 음원을 조립합니다."
                 prepared[uid] = {"selected": selected_items, "timeline": timeline, "signature": signature,
                                  "previous_source": previous}
             counts[action] += 1
         chapters.append({**chapter, "included": included, "previously_exported": uid in required,
-                         "action": action, "reason": reason})
+                         "action": action, "reason": reason, "reason_code": reason_code})
     plan = {"book_id": book_id, "package_version": version, "base_package": base, "chapters": chapters,
-            "counts": counts, "can_export": bool(available) and not counts["blocked"], "warnings": warnings}
+            "counts": counts, "can_export": bool(available) and not counts["blocked"], "warnings": warnings,
+            "warning_codes": ["package.noFile" if not base["available"] else "package.noComparison"] if warnings else []}
     return {"plan": plan, "prepared": prepared, "book": book, "paths": paths, "history_path": history_path,
             "reader": reader, "text_segments": text_segments, "preserved_audio": preserved_audio}
 
@@ -335,7 +342,7 @@ def export_package(book_id: str, chapter_uids: list[str], output_dir: Path, base
     from .project_state_service import acquire_project_operation
     from .readio_library_service import LIBRARY_ROOT
     if output_dir.resolve().is_relative_to(LIBRARY_ROOT.resolve()):
-        raise HTTPException(status_code=409, detail="Readio 발행 전용 폴더입니다. 다른 내보내기 폴더를 선택하세요.")
+        raise UiError(409, "Readio 발행 전용 폴더입니다. 다른 내보내기 폴더를 선택하세요.", "package.dedicated")
     with acquire_project_operation(book_id, "package_export", blocking=True):
         return _export_package_locked(book_id, chapter_uids, output_dir, base_package_path, mobile_images=mobile_images)
 
@@ -360,7 +367,7 @@ def _export_package_locked(book_id: str, chapter_uids: list[str] | None, output_
     preparation = _prepare_export(book_id, chapter_uids, base_package_path, publication=publication)
     plan = preparation["plan"]
     if not plan["can_export"]:
-        raise HTTPException(status_code=409, detail={"message": "완성된 챕터를 선택하세요. 기존 챕터에 변경이 있으면 음성을 먼저 생성해야 합니다.", "plan": plan})
+        raise HTTPException(status_code=409, detail={"ui": {"code": "package.chooseCompleted"}, "message": "완성된 챕터를 선택하세요. 기존 챕터에 변경이 있으면 음성을 먼저 생성해야 합니다.", "plan": plan})
     paths, book = preparation["paths"], preparation["book"]
     character_cast = get_character_cast_index(book_id) if any("preserved" not in value for value in preparation["prepared"].values()) else {}
     chapters = plan["chapters"]
@@ -380,7 +387,12 @@ def _export_package_locked(book_id: str, chapter_uids: list[str] | None, output_
                         "duration_ms": sum(c.get("duration_ms", 0) for c in existing["chapters"]),
                         "reused_chapter_count": 0, "rendered_chapter_count": 0,
                         "preserved_audio_chapter_count": len(preparation["preserved_audio"])}
-        raise HTTPException(status_code=409, detail=f"Export already exists: {target}. Select it as the base package to export the next version.")
+        raise UiError(
+            409,
+            f"Export already exists: {target}. Select it as the base package to export the next version.",
+            "errors.exportExists",
+            target,
+        )
     sources = {}
     export_chapters = []
     reuses_base = any(chapter["action"] == "reuse" and "preserved" not in preparation["prepared"][chapter["chapter_uid"]] for chapter in chapters)

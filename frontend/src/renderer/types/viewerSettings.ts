@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 export type ViewerTheme = "paper" | "warm" | "dark";
 export type ViewerFontFamily =
   | "default"
@@ -39,7 +40,7 @@ export const defaultViewerSettings: ViewerSettings = {
 };
 
 export const viewerFontFamilyOptions: Array<{ value: ViewerFontFamily; label: string }> = [
-  { value: "default", label: "기본값" },
+  { value: "default", get label() { return t("viewerSettings.default"); } },
   { value: "noto-sans-jp", label: "Noto Sans JP" },
   { value: "noto-serif-jp", label: "Noto Serif JP" },
   { value: "yu-gothic", label: "Yu Gothic" },
@@ -49,9 +50,9 @@ export const viewerFontFamilyOptions: Array<{ value: ViewerFontFamily; label: st
 ];
 
 export const viewerThemeOptions: Array<{ value: ViewerTheme; label: string }> = [
-  { value: "paper", label: "페이퍼" },
-  { value: "warm", label: "웜" },
-  { value: "dark", label: "다크" },
+  { value: "paper", get label() { return t("viewerSettings.paper"); } },
+  { value: "warm", get label() { return t("viewerSettings.warm"); } },
+  { value: "dark", get label() { return t("viewerSettings.dark"); } },
 ];
 
 export const viewerThemeSurfaceMap: Record<ViewerTheme, { shell: string; panel: string }> = {

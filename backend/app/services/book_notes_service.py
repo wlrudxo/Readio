@@ -1,7 +1,6 @@
 from pathlib import Path
 
-from fastapi import HTTPException
-
+from ..ui_error import UiError
 from ..utils.files import read_artifact_text, write_text_atomic
 from . import listening_library_service as library
 from . import project_service
@@ -13,7 +12,7 @@ NOTES_FILE = "notes.md"
 def _project_notes_path(book_id: str) -> Path:
     paths = project_service.get_book_paths(book_id)
     if not paths.book_json.is_file():
-        raise HTTPException(status_code=404, detail=f"Book not found: {book_id}")
+        raise UiError(404, f"Book not found: {book_id}", "errors.bookMissing", book_id)
     return paths.project_dir / NOTES_FILE
 
 

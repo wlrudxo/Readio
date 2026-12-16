@@ -1,5 +1,7 @@
 package com.audiobookmaker.player
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
@@ -74,7 +76,7 @@ private val GAIJI_CLASSES = setOf("gaiji", "gaiji-line", "gaiji-wide")
 internal fun readerAssetPath(assetBase: String, src: String): String {
     val base = URI("file", null, if (assetBase.isEmpty()) "/" else "/$assetBase/", null)
     val resolved = base.resolve(URI(src))
-    require(resolved.scheme == "file" && resolved.rawQuery == null) { "지원하지 않는 이미지 경로: $src" }
+    requireValid(resolved.scheme == "file" && resolved.rawQuery == null, R.string.image_path, src)
     return "assets" + resolved.path
 }
 
@@ -89,7 +91,7 @@ internal fun chapterIllustrations(chapter: Chapter, reader: JSONObject, size: (S
         .map { it.getString("chapter_uid") to (spine.getValue(it.getString("path")) to it.getInt("block_index")) }
         .sortedWith(compareBy({ it.second.first }, { it.second.second }))
     val position = starts.indexOfFirst { it.first == chapter.id }
-    require(position >= 0) { "본문에 챕터가 없습니다: ${chapter.id}" }
+    requireValid(position >= 0, R.string.image_chapter, chapter.id)
     val start = starts[position].second
     val end = starts.getOrNull(position + 1)?.second
     val order = compareBy<Pair<Int, Int>>({ it.first }, { it.second })
@@ -98,7 +100,8 @@ internal fun chapterIllustrations(chapter: Chapter, reader: JSONObject, size: (S
         val spineIndex = spine.getValue(section.getString("path"))
         Jsoup.parse(section.getString("html")).select("img, image").mapNotNull { node ->
             if (node.normalName() == "img" && node.classNames().any { it in GAIJI_CLASSES }) return@mapNotNull null
-            val block = requireNotNull(node.closest("[data-reader-block-index]")) { "이미지 블록 번호 누락: ${section.getString("path")}" }
+            val block = node.closest("[data-reader-block-index]")
+                ?: throw InvalidContent(R.string.image_block, section.getString("path"))
             val key = spineIndex to block.attr("data-reader-block-index").toInt()
             if (order.compare(key, start) < 0 || (end != null && order.compare(key, end) >= 0)) return@mapNotNull null
             val src = if (node.normalName() == "img") node.attr("src") else node.attr("xlink:href").ifEmpty { node.attr("href") }
@@ -137,7 +140,8 @@ internal fun bookIllustrations(reader: JSONObject, size: (String) -> Pair<Int, I
         val spineIndex = spine.getValue(section.getString("path"))
         Jsoup.parse(section.getString("html")).select("img, image").mapNotNull { node ->
             if (node.normalName() == "img" && node.classNames().any { it in GAIJI_CLASSES }) return@mapNotNull null
-            val block = requireNotNull(node.closest("[data-reader-block-index]")) { "이미지 블록 번호 누락: ${section.getString("path")}" }
+            val block = node.closest("[data-reader-block-index]")
+                ?: throw InvalidContent(R.string.image_block, section.getString("path"))
             val key = spineIndex to block.attr("data-reader-block-index").toInt()
             if (order.compare(key, first) < 0) return@mapNotNull null
             val src = if (node.normalName() == "img") node.attr("src") else node.attr("xlink:href").ifEmpty { node.attr("href") }
@@ -150,10 +154,10 @@ internal fun bookIllustrations(reader: JSONObject, size: (String) -> Pair<Int, I
 }
 
 internal fun imageSize(file: File): Pair<Int, Int> {
-    require(file.isFile) { "패키지 이미지 누락: ${file.name}" }
+    requireValid(file.isFile, R.string.image_missing, file.name)
     val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(file.absolutePath, options)
-    require(options.outWidth > 0 && options.outHeight > 0) { "이미지를 읽지 못했습니다: ${file.name}" }
+    requireValid(options.outWidth > 0 && options.outHeight > 0, R.string.image_failed, file.name)
     return options.outWidth to options.outHeight
 }
 
@@ -176,8 +180,8 @@ internal fun IllustrationItem(image: ScriptIllustration, file: File, modifier: M
         val widthPx = with(LocalDensity.current) { maxWidth.roundToPx() }
         val bitmap = rememberBitmap(file, image, widthPx)
         Box(Modifier.fillMaxWidth().aspectRatio(image.width.toFloat() / image.height)
-            .background(MaterialTheme.colorScheme.surfaceVariant).clickable(onClickLabel = "삽화 크게 보기", onClick = open)) {
-            if (bitmap != null) Image(bitmap.asImageBitmap(), image.alt.ifEmpty { "삽화" }, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            .background(MaterialTheme.colorScheme.surfaceVariant).clickable(onClickLabel = stringResource(R.string.illustration_open), onClick = open)) {
+            if (bitmap != null) Image(bitmap.asImageBitmap(), image.alt.ifEmpty { stringResource(R.string.illustration) }, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
         }
     }
 }
@@ -187,10 +191,11 @@ internal fun IllustrationItem(image: ScriptIllustration, file: File, modifier: M
 @Composable
 internal fun IllustrationGallery(bookId: String, library: LibraryRepository, assetFile: (String) -> File,
     start: ScriptIllustration, close: () -> Unit) {
+    val context = LocalContext.current
     val images by produceState<List<ScriptIllustration>?>(null, bookId) {
         value = try { library.bookIllustrations(bookId).ifEmpty { listOf(start) } }
         catch (e: CancellationException) { throw e }
-        catch (e: Exception) { library.reportError("삽화 목록 오류: ${e.message}"); listOf(start) }
+        catch (e: Exception) { library.reportError(context.getString(R.string.illustration_error, e.displayMessage(context))); listOf(start) }
     }
     Dialog(close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Box(Modifier.fillMaxSize().background(Color.Black).testTag("illustration-viewer")) {
@@ -228,7 +233,7 @@ private fun ZoomableIllustration(image: ScriptIllustration, file: File, current:
             val maxY = image.height * fitted * (scale - 1) / 2
             return Offset(value.x.coerceIn(-maxX, maxX), value.y.coerceIn(-maxY, maxY))
         }
-        if (bitmap != null) Image(bitmap.asImageBitmap(), image.alt.ifEmpty { "삽화" },
+        if (bitmap != null) Image(bitmap.asImageBitmap(), image.alt.ifEmpty { stringResource(R.string.illustration) },
             Modifier.fillMaxSize()
                 .pointerInput(Unit) {
                     // One finger at normal size is left to the pager; two fingers, or any drag while zoomed, is ours.

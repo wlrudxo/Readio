@@ -37,6 +37,7 @@ interface SyncFiles {
 
 /** Same file format and merge rule as the desktop `listening_sync_service.py`: newer `updated_at` wins. */
 class ListeningSync(
+    private val resources: android.content.res.Resources,
     private val library: LibraryRepository,
     private val preferences: SharedPreferences,
     val files: SyncFiles,
@@ -57,7 +58,7 @@ class ListeningSync(
         }
     }
 
-    fun deviceId(): String = deviceIdIn(preferences)
+    fun deviceId(): String = deviceIdIn(preferences, resources)
 
     /** Merge the PC snapshots, then publish this device's. A second call while running is skipped. */
     suspend fun sync() {
@@ -74,7 +75,7 @@ class ListeningSync(
                     currentCoroutineContext().ensureActive()
                     snapshots.forEach { snapshot ->
                         check(snapshot.getInt("schema_version") == SYNC_SCHEMA_VERSION) {
-                            "기기 ${snapshot.optString("device_id")}의 동기화 형식이 다릅니다. 그 기기의 앱을 업데이트하세요."
+                            resources.getString(R.string.sync_schema, snapshot.optString("device_id"))
                         }
                     }
                     library.mergeRecords(snapshots.flatMap { snapshot ->
@@ -104,7 +105,7 @@ class ListeningSync(
             if (generation == connectionGeneration) mutableStatus.value = previousStatus
             throw error
         } catch (error: Exception) {
-            if (generation == connectionGeneration) mutableStatus.value = if (error is DriveDisconnectedException) SyncStatus.Disconnected else SyncStatus.Failed(error.message ?: "동기화 실패")
+            if (generation == connectionGeneration) mutableStatus.value = if (error is DriveDisconnectedException) SyncStatus.Disconnected else SyncStatus.Failed(error.message ?: resources.getString(R.string.sync_failure))
         } finally {
             runningJob = null
             running.unlock()
@@ -127,12 +128,12 @@ class ListeningSync(
 
         fun googleDrive(context: Context, library: LibraryRepository, account: GoogleDriveAccount): ListeningSync {
             val preferences = context.getSharedPreferences("listening_sync", Context.MODE_PRIVATE)
-            return ListeningSync(library, preferences, GoogleDriveSyncFiles(account, preferences) { "readio-${deviceIdIn(preferences)}.json" })
+            return ListeningSync(context.resources, library, preferences, GoogleDriveSyncFiles(account, preferences) { "readio-${deviceIdIn(preferences, context.resources)}.json" })
         }
 
-        private fun deviceIdIn(preferences: SharedPreferences): String =
+        private fun deviceIdIn(preferences: SharedPreferences, resources: android.content.res.Resources): String =
             preferences.getString("device_id", null) ?: UUID.randomUUID().toString().replace("-", "").also {
-                check(preferences.edit().putString("device_id", it).commit()) { "기기 ID를 저장하지 못했습니다." }
+                check(preferences.edit().putString("device_id", it).commit()) { resources.getString(R.string.sync_device) }
             }
     }
 }

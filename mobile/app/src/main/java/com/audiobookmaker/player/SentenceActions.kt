@@ -1,5 +1,6 @@
 package com.audiobookmaker.player
 
+import androidx.compose.ui.res.stringResource
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -48,21 +49,21 @@ internal fun SentenceActions(book: Book, target: PackageSegment, vm: BooksViewMo
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 20.dp).testTag("sentence-actions")) {
             Text(target.text, maxLines = 4, overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(bottom = 12.dp))
-            SentenceAction(Icons.Rounded.PlayArrow, "여기부터 재생", connected && playable) {
+            SentenceAction(Icons.Rounded.PlayArrow, stringResource(R.string.play_here), connected && playable) {
                 vm.playSentence(book, target.uid, false); dismiss(); played()
             }
-            SentenceAction(Icons.Rounded.RepeatOne, "문장 반복", connected && playable && target.endMs > target.startMs) {
+            SentenceAction(Icons.Rounded.RepeatOne, stringResource(R.string.repeat_sentence), connected && playable && target.endMs > target.startMs) {
                 vm.playSentence(book, target.uid, true); dismiss(); played()
             }
-            SentenceAction(Icons.Rounded.PlaylistAdd, "스크랩") { editing = true }
-            SentenceAction(Icons.Rounded.ContentCopy, "복사") {
-                context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("문장", target.text))
-                vm.notice.value = "문장을 복사했어요."
+            SentenceAction(Icons.Rounded.PlaylistAdd, stringResource(R.string.clips)) { editing = true }
+            SentenceAction(Icons.Rounded.ContentCopy, stringResource(R.string.copy)) {
+                context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(context.getString(R.string.sentence), target.text))
+                vm.notice.value = context.getString(R.string.copied)
                 dismiss()
             }
-            SentenceAction(Icons.Rounded.OpenInNew, "AnkiDroid로 보내기") {
+            SentenceAction(Icons.Rounded.OpenInNew, stringResource(R.string.send_anki)) {
                 try { context.startActivity(ankiSentenceIntent(target.text)) }
-                catch (_: ActivityNotFoundException) { vm.library.reportError("AnkiDroid를 설치한 뒤 다시 시도해 주세요.") }
+                catch (_: ActivityNotFoundException) { vm.library.reportError(context.getString(R.string.install_anki)) }
                 dismiss()
             }
         }

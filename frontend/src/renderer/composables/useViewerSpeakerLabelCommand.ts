@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { ref, type ComputedRef } from "vue";
 import { fetchJson } from "../lib/api";
 
@@ -29,12 +30,12 @@ export function useViewerSpeakerLabelCommand(options: UseViewerSpeakerLabelComma
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify([{ segment_no: segmentNo, speaker: normalizedSpeakerKey }]),
         },
-        "화자를 저장하지 못했습니다.",
+        t("speakerLabelCommand.couldNotSaveSpeaker"),
       );
       await options.onApplied?.(segmentNo);
       options.toastStore.pushToast({
         type: "success",
-        message: `세그먼트 ${segmentNo} → ${normalizedSpeakerKey}`,
+        message: t("speakerLabelCommand.assigned", segmentNo, normalizedSpeakerKey),
         durationMs: 2200,
       });
       return true;
@@ -42,7 +43,7 @@ export function useViewerSpeakerLabelCommand(options: UseViewerSpeakerLabelComma
       console.error(error);
       options.toastStore.pushToast({
         type: "error",
-        message: error instanceof Error ? error.message : "화자 라벨 저장 실패",
+        message: error instanceof Error ? error.message : t("speakerLabelCommand.speakerLabelSaveFailed"),
         durationMs: 2600,
       });
       return false;

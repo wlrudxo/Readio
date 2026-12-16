@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { computed, type Ref } from "vue";
 import {
   resolveReaderBoundaryFirstSegmentNo,
@@ -165,7 +166,7 @@ export function useViewerProgressLabels(options: UseViewerProgressLabelsOptions)
 
   function resolveChapterTitleBySegmentNo(segmentNo: number) {
     const chapter = findChapterBySegmentNo(segmentNo);
-    return formatChapterTitle(chapter, options.viewer.value?.book.title || "본문");
+    return formatChapterTitle(chapter, options.viewer.value?.book.title || t("packageExport.text"));
   }
 
   function resolveChapterPercentLabelBySegmentNo(segmentNo: number) {

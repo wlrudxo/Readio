@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from "../../i18n";
 import { storeToRefs } from "pinia";
 import { useTtsProgressStore } from "../../store/ttsProgressStore";
 import { apiUrl } from "../../lib/api";
@@ -18,7 +19,7 @@ async function cancelJob(jobId: string, cancelEndpoint?: string) {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
   } catch {
     progressStore.updateJob(jobId, {
-      detail: "중지 요청 실패",
+      detail: t("globalTtsProgressHost.stopRequestFailed"),
       cancelling: false,
     });
   }
@@ -48,7 +49,7 @@ async function cancelJob(jobId: string, cancelEndpoint?: string) {
             :disabled="job.cancelling"
             @click="cancelJob(job.id, job.cancelEndpoint)"
           >
-            {{ job.cancelling ? "중지 중" : "중지" }}
+            {{ job.cancelling ? t("globalTtsProgressHost.stopping") : t("globalTtsProgressHost.stop") }}
           </button>
           <div class="text-xs font-semibold tabular-nums text-muted-foreground">
             {{ job.completed }} / {{ job.total }}

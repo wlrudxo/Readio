@@ -1,3 +1,4 @@
+import { t, type UiMessage } from "../i18n";
 import { reactive, ref } from "vue";
 import { fetchJson } from "./api";
 
@@ -22,7 +23,7 @@ export const syncStatus = ref<"idle" | "syncing" | "synced" | "error">("idle");
 export const syncError = ref("");
 export const syncRevision = ref(0);
 /** A newer position from another device on a different sentence, waiting for the user's choice. */
-export type PositionConflict = { book_id: string; kind: "playback" | "reading"; current: string; cloud: string; value: RecordValue; updated_at: string };
+export type PositionConflict = { book_id: string; kind: "playback" | "reading"; current_ui: UiMessage; cloud_ui: UiMessage; value: RecordValue; updated_at: string };
 type SyncResult = { status: "synced" | "error"; message?: string; conflicts?: PositionConflict[]; changed_book_ids: string[] };
 export const positionConflicts = ref<PositionConflict[]>([]);
 let syncing: Promise<void> | null = null;
@@ -78,7 +79,7 @@ async function commitChoice(conflict: PositionConflict, keep: "current" | "cloud
     changes.postMessage([conflict.book_id]);
   }
   await applySyncResult(result, result.status === "synced" ? conflict.book_id : undefined);
-  if (result.status === "error") throw new Error(result.message ?? "위치를 저장하지 못했습니다.");
+  if (result.status === "error") throw new Error(result.message ?? t("positionConflictDialog.couldNotSavePosition"));
 }
 
 export async function syncListeningState() {

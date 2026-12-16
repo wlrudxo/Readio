@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from ..ui_error import UiError
 from .segment_identity_service import segment_number
 from .segment_status_service import (
     build_segment_state_items,
@@ -13,7 +14,6 @@ from .segment_status_service import (
 from .timeline_service import get_generated_segment_keys
 from .project_snapshot_service import require_current_project_snapshot
 from .ruby_annotation_service import RUBY_SCHEMA_VERSION, project_segment_ruby
-from fastapi import HTTPException
 
 
 def flatten_v2_segment(item: dict[str, Any]) -> dict[str, Any]:
@@ -46,7 +46,7 @@ def get_segments(book_id: str) -> list[dict]:
     snapshot = require_current_project_snapshot(book_id)
     # Gaiji text applies even with ruby off, so every book needs current annotations.
     if snapshot["document_model"].get("ruby_schema_version") != RUBY_SCHEMA_VERSION:
-        raise HTTPException(409, "루비 주석이 준비되지 않았습니다. 제작 탭에서 루비 설정을 미리보기 후 저장하세요.")
+        raise UiError(409, "루비 주석이 준비되지 않았습니다. 제작 탭에서 루비 설정을 미리보기 후 저장하세요.", "library.ruby")
     return flatten_v2_segment_items(project_segment_ruby(snapshot["segments"], snapshot["document_model"]))
 def _compose_tts_segments(book_id: str) -> list[dict]:
     segments = get_segments(book_id)

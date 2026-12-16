@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { computed, ref, watch, type Ref } from "vue";
 import {
   addViewerBookmark,
@@ -49,7 +50,7 @@ export function useViewerBookmarks(options: { bookId: Ref<string> }) {
       if (options.bookId.value === bookId) bookmarks.value = payload.items;
     } catch (error) {
       console.error(error);
-      bookmarkError.value = error instanceof Error ? error.message : "북마크를 불러오지 못했습니다.";
+      bookmarkError.value = error instanceof Error ? error.message : t("bookmarks.couldNotLoadBookmarks");
     } finally {
       loadingBookmarks.value = false;
     }
